@@ -9,6 +9,16 @@
 ]]
 
 local addonName, KT = ...
+
+-- upper case that also takes the accented letters of Portuguese (string.upper only knows A-Z)
+local function UpperText(text)
+    text = string.upper(text or "")
+    for low, up in pairs({["á"] = "Á", ["à"] = "À", ["â"] = "Â", ["ã"] = "Ã", ["é"] = "É", ["ê"] = "Ê", ["í"] = "Í",
+        ["ó"] = "Ó", ["ô"] = "Ô", ["õ"] = "Õ", ["ú"] = "Ú", ["ç"] = "Ç"}) do
+        text = text:gsub(low, up)
+    end
+    return text
+end
 local Kit = {}
 KT.Kit = Kit
 
@@ -286,7 +296,7 @@ function Kit.Card(parent, y, width, title, contentHeight)
     tick:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 0.9)
     local t = Kit.Text(card, 10, C.textWhite)
     t:SetPoint("TOPLEFT", 20, -12)
-    t:SetText(string.upper(title or ""))
+    t:SetText(UpperText(title))
     local line = card:CreateTexture(nil, "ARTWORK")
     line:SetTexture(Icon("divider"))
     line:SetHeight(8)
@@ -686,7 +696,7 @@ function Kit.Tile(parent, width, height, iconName, color)
     tile.label:SetPoint("RIGHT", tile, "RIGHT", -6, 0)
     function tile:Set(value, label)
         self.value:SetText(value or "")
-        self.label:SetText(string.upper(label or ""))
+        self.label:SetText(UpperText(label))
     end
     return tile
 end
