@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+- Voices (beta): your character says the quips out loud, in a voice of its race and sex (sixteen voices, English and Brazilian Portuguese).
+- The voices can be switched off on the warning shown once, in the window (General and Quips) or with the button in Options > AddOns.
+- Lines of your own and lines with the zone's name stay silent, as before.
+
 ## 1.0.2
 - Now for Retail and Mists of Pandaria Classic too, besides Forever.
 - An abandoned quest shows its name on the Retail client as well; the hearthstone toys of Retail count as the hearthstone.

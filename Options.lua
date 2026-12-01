@@ -60,6 +60,12 @@ local function BuildGeneral(win, CW)
         if i == 1 then b:SetAccent(true) end
     end
 
+    -- the sound and the voices (beta) near the top: easy to switch off
+    card, y = Kit.Card(s.frame, y, CW, T("card_sound"), 42 + 46)
+    Toggle(card, 0, "sound")
+    s.syncs[#s.syncs + 1] = Kit.Toggle(card.content, -46, T("voice"), T("voiceD"),
+        function() return KW.db.voice ~= false end, function(v) O:SetVoice(v) end)
+
     -- where the signs go: the window steps aside, three boxes are dragged on the screen, and it comes back
     card, y = Kit.Card(s.frame, y, CW, T("card_pos"), 62)
     local posHint = Kit.Text(card.content, 10, C.textMuted)
@@ -87,9 +93,6 @@ local function BuildGeneral(win, CW)
     Toggle(card, 0, "quest")
     Toggle(card, -42, "failed")
     Toggle(card, -84, "level")
-
-    card, y = Kit.Card(s.frame, y, CW, T("card_sound"), 42)
-    Toggle(card, 0, "sound")
 
     card, y = Kit.Card(s.frame, y, CW, T("card_lang"), 30)
     s.syncs[#s.syncs + 1] = Kit.Segmented(card.content, 0,
@@ -281,7 +284,7 @@ local function BuildQuips(win, CW)
     local Q = KW.Quips
     local y = -8
     local card
-    card, y = Kit.Card(s.frame, y, CW, T("card_quips"), 42 + 38)
+    card, y = Kit.Card(s.frame, y, CW, T("card_quips"), 42 + 38 + 46)
     s.syncs[#s.syncs + 1] = Kit.Toggle(card.content, 0, T("quips"), T("quipsD"),
         function() return KW.db.quips ~= false end, function(v) KW.db.quips = v and true or false end)
     -- how they are shown: a balloon over the character, or a caption low on the screen
@@ -289,6 +292,9 @@ local function BuildQuips(win, CW)
         {{value = "bubble", label = T("quipBubble")}, {value = "caption", label = T("quipCaption")}},
         function() return KW.db.quipStyle == "caption" and "caption" or "bubble" end,
         function(v) KW.db.quipStyle = v end)
+    -- said out loud, in a voice of the character's race
+    s.syncs[#s.syncs + 1] = Kit.Toggle(card.content, -84, T("voice"), T("voiceD"),
+        function() return KW.db.voice ~= false end, function(v) O:SetVoice(v) end)
 
     card, y = Kit.Card(s.frame, y, CW, T("card_moments"), #Q.MOMENTS * 42)
     s.rows = {}
@@ -394,6 +400,81 @@ function O:Toggle(view)
     self.win:Select(view or self.view or "general")
 end
 
+-- ----------------------------------------------------------------------------
+-- The voices (beta): one switch, the same everywhere (the window, the game's options, the notice)
+-- ----------------------------------------------------------------------------
+-- a button as wide as its words (a text is never cut)
+local function Fit(btn, text, min)
+    btn:SetLabel(text)
+    local probe = O.probe or Kit.Text(UIParent, 12, C.textWhite)
+    O.probe = probe
+    probe:Hide()
+    probe:SetText(text)
+    btn:SetWidth(math.max(min or 120, math.ceil((probe:GetStringWidth() or 100) + 28)))
+end
+
+function O:LabelVoice()
+    if self.panelVoice then Fit(self.panelVoice, T(KW.db.voice == false and "voiceOn" or "voiceOff"), 160) end
+end
+
+function O:SetVoice(on)
+    KW.db.voice = on and true or false
+    KW.db.voiceNotice = true
+    if self.notice then self.notice:Hide() end
+    self:LabelVoice()
+    self:Refresh()
+end
+
+-- Shown once on the screen, at the first login with the voices: they are a beta, and may be switched off right there.
+function O:VoiceNotice()
+    if self.notice then self.notice:Show(); return self.notice end
+    local f = CreateFrame("Frame", "KorumWastedVoiceNotice", UIParent)
+    f:SetFrameStrata("DIALOG")
+    f:SetSize(460, 10)
+    f:SetPoint("TOP", UIParent, "TOP", 0, -140)
+    f:EnableMouse(true)
+    Kit.Rounded(f, 10, C.bgDark[1], C.bgDark[2], C.bgDark[3], 0.96, 0.14)
+    local logo = f:CreateTexture(nil, "ARTWORK")
+    logo:SetTexture(Kit.LOGO)
+    logo:SetSize(40, 40)
+    logo:SetPoint("TOPLEFT", 16, -16)
+    local title = Kit.Text(f, 14, C.textWhite)
+    title:SetPoint("TOPLEFT", logo, "TOPRIGHT", 12, 0)
+    title:SetWidth(376)
+    title:SetWordWrap(true)
+    title:SetText(T("voiceNoticeTitle"))
+    local text = Kit.Text(f, 11, C.textGray)
+    text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
+    text:SetWidth(376)
+    text:SetWordWrap(true)
+    text:SetText(T("voiceNotice"))
+    local off = Kit.Button(f, 120, 26, "", function()
+        O:SetVoice(false)
+        KW.Print(T("voiceOffDone"))
+    end)
+    Fit(off, T("voiceOff"))
+    off:SetPoint("BOTTOMRIGHT", -16, 14)
+    local keep = Kit.Button(f, 120, 26, "", function()
+        KW.db.voiceNotice = true
+        f:Hide()
+    end)
+    Fit(keep, T("voiceKeep"))
+    keep:SetPoint("RIGHT", off, "LEFT", -8, 0)
+    keep:SetAccent(true)
+    f:SetHeight(16 + 40 + 8 + math.max(0, (title:GetStringHeight() or 16) + 8 + (text:GetStringHeight() or 40) - 40) + 14 + 26 + 22)
+    f.off, f.keep = off, keep
+    self.notice = f
+    f:Show()
+    return f
+end
+
+KW:On("PLAYER_ENTERING_WORLD", function(_, initial)
+    if not (KW.db and initial ~= false) or KW.db.voice == false or KW.db.voiceNotice then return end
+    KW.After(8, function()
+        if KW.db.voice ~= false and not KW.db.voiceNotice then O:VoiceNotice() end
+    end)
+end)
+
 -- In Options > AddOns: a page with the button that opens the window
 KW:On("PLAYER_LOGIN", function()
     if not (_G.Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory) then return end
@@ -412,6 +493,11 @@ KW:On("PLAYER_LOGIN", function()
     end)
     b:SetPoint("TOPLEFT", d, "BOTTOMLEFT", 0, -12)
     b:SetAccent(true)
+    local v = Kit.Button(panel, 160, 26, "", function() O:SetVoice(KW.db.voice == false) end)
+    v:SetPoint("LEFT", b, "RIGHT", 8, 0)
+    O.panelVoice = v
+    O:LabelVoice()
+    panel:SetScript("OnShow", function() O:LabelVoice() end)
     local category = Settings.RegisterCanvasLayoutCategory(panel, "Korum Wasted")
     Settings.RegisterAddOnCategory(category)
 end)

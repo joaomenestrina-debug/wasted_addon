@@ -73,7 +73,33 @@ local function Pick(lines)
     -- not the same one twice in a row, when there is another
     if #lines > 1 and roll == pick then roll = roll % #lines + 1 end
     pick = roll
-    return lines[roll]
+    return lines[roll], roll
+end
+
+-- ----------------------------------------------------------------------------
+-- The voice: each line of the addon's lists is said in a voice of the character's race and sex (a "body"), from files
+-- made beforehand (ferramentas/gerar_vozes.py). The races of Forever have their own; the others take the closest one.
+-- ----------------------------------------------------------------------------
+Q.RACE_BODY = {
+    Human = "human", Dwarf = "dwarf", Gnome = "gnome", NightElf = "nightelf",
+    Orc = "orc", Troll = "troll", Tauren = "tauren", Scourge = "scourge",
+    BloodElf = "nightelf", VoidElf = "nightelf", Nightborne = "nightelf",
+    Draenei = "human", LightforgedDraenei = "human", Worgen = "human", KulTiran = "human", Dracthyr = "human",
+    Goblin = "gnome", Mechagnome = "gnome", Vulpera = "gnome",
+    Pandaren = "dwarf", DarkIronDwarf = "dwarf", EarthenDwarf = "dwarf",
+    MagharOrc = "orc", ZandalariTroll = "troll", HighmountainTauren = "tauren",
+}
+
+function Q.Body()
+    local ok, _, race = pcall(UnitRace, "player")
+    local body = ok and type(race) == "string" and Q.RACE_BODY[race] or "human"
+    local okSex, sex = pcall(UnitSex, "player")
+    return body .. ((okSex and sex == 3) and "-female" or "-male")
+end
+
+-- the file of a line of the addon's list (nil for the player's own lines: there is no voice for them)
+function Q.VoicePath(id, n)
+    return KW.DIR .. "Voices\\" .. KW.Lang() .. "\\" .. Q.Body() .. "\\" .. id .. "_" .. n .. ".ogg"
 end
 
 -- Says a line of the moment, when it may. force: the test button (no cooldown, no chance). arg: what "%s" becomes.
@@ -86,8 +112,11 @@ function Q:Say(id, arg, force)
         if m.chance and (KW.Roll or math.random)() > m.chance then return false end
         if KW.Screen:Busy() or KW.Screen.moving then return false end
     end
-    local line = Pick((self:Lines(id)))
+    local lines, own = self:Lines(id)
+    local line, n = Pick(lines)
     if not line then return false end
+    -- said out loud when it is one of the addon's lines (and the voice is on); taken when the sound plays
+    Q.voiceNext = (not own and KW.db.voice ~= false and not line:find("%%s")) and Q.VoicePath(id, n) or nil
     if line:find("%%s") then
         local ok, done = pcall(string.format, line, tostring(arg or "..."))
         line = ok and done or line
@@ -103,7 +132,12 @@ function Q:Say(id, arg, force)
 end
 
 -- every moment may have a sound of the player's own
-for _, m in ipairs(Q.MOMENTS) do KW.SOUNDS["quip_" .. m.id] = {file = "quip_" .. m.id} end
+local function TakeVoice()
+    local path = Q.voiceNext
+    Q.voiceNext = nil
+    return path
+end
+for _, m in ipairs(Q.MOMENTS) do KW.SOUNDS["quip_" .. m.id] = {file = "quip_" .. m.id, voice = TakeVoice} end
 
 -- ----------------------------------------------------------------------------
 -- The moments

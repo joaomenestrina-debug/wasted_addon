@@ -27,6 +27,7 @@ KW.defaults = {
     busted = true,         -- "BUSTED" no lugar do letreiro da morte quando quem mata é um guarda ou um jogador
     failed = true,         -- "MISSÃO FRACASSADA" ao abandonar uma missão ou quando ela falha
     lang = "auto",         -- auto (o idioma do jogo) | enUS | ptBR
+    voice = true,          -- the quips said out loud, in a voice of the character's race (Voices/)
     -- deathText, deathSub, questText, respectText, levelText, ghostText, ghostSub: só quando o jogador escreve o seu
     -- (Locales.lua tem o padrão de cada idioma)
     hold = 6,              -- segundos que o letreiro da morte fica (a tela cinza fica até você soltar o espírito ou reviver)
@@ -110,6 +111,17 @@ function KW:Play(moment)
                     self.found[s.file] = (file == s.file) and ext or (file .. ext)
                     return "file"
                 end
+            end
+        end
+    end
+    -- a voice for the line (the quips): Voices/<lang>/<body>/<moment>_<n>.ogg
+    if _G.PlaySoundFile and s.voice then
+        local path = s.voice()
+        if path then
+            local ok, willPlay = pcall(PlaySoundFile, path, "Dialog")
+            if ok and willPlay then
+                self.found[s.file] = "voice"
+                return "voice"
             end
         end
     end

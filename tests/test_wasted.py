@@ -316,6 +316,36 @@ class Wasted(unittest.TestCase):
         self.assertEqual(self.lua.eval("NS.Quips.LinkQuality('|cff0070dd|Hitem:1::|h[X]|h|r')"), 3)
         self.assertIsNone(self.lua.eval("NS.Quips.LinkQuality('|cffffffff|Hitem:1::|h[X]|h|r')"))
 
+    def test_a_quip_is_said_out_loud_in_a_voice_of_the_characters_race(self):
+        self.lua.execute("""NS.db.quipStyle = 'bubble'; NS.Random = function(n) return 1 end
+            UnitRace = function() return 'Orc', 'Orc' end; UnitSex = function() return 3 end
+            PlaySoundFile = function(path, channel) PLAYED[#PLAYED + 1] = path .. '|' .. tostring(channel); return path:find('Voices') ~= nil end
+            NS.Quips:Say('lowhp', nil, true)""")
+        played = list(self.lua.eval("PLAYED").values())
+        self.assertTrue(played[-1].endswith(r"Voices\ptBR\orc-female\lowhp_1.ogg|Dialog"), played)
+        self.lua.execute("PLAYED = {}; UnitRace = function() return 'Goblin', 'Goblin' end; UnitSex = function() return 2 end")
+        self.lua.execute("NS.Quips:Say('mount', nil, true)")                  # a race of Retail takes the closest body
+        self.assertIn(r"gnome-male\mount_", list(self.lua.eval("PLAYED").values())[-1])
+        self.lua.execute("PLAYED = {}; NS.Quips:SetLines('mount', 'Vrum!'); NS.Quips:Say('mount', nil, true)")
+        self.assertFalse(any("Voices" in p for p in self.lua.eval("PLAYED").values()))   # your own lines: no voice
+        self.lua.execute("PLAYED = {}; NS.Quips:SetLines('mount', ''); NS.db.voice = false; NS.Quips:Say('mount', nil, true)")
+        self.assertFalse(any("Voices" in p for p in self.lua.eval("PLAYED").values()))   # the switch
+        self.lua.execute("PLAYED = {}; NS.db.voice = true; NS.Quips:Say('highzone', 'Tanaris', true)")
+        self.assertFalse(any("Voices" in p for p in self.lua.eval("PLAYED").values()))   # the zone's name has no voice
+
+    def test_the_voices_are_a_beta_told_once_on_the_screen_and_switched_off_there(self):
+        self.lua.execute("C_Timer = nil; Fire('PLAYER_ENTERING_WORLD', true)")
+        self.assertTrue(self.lua.eval("NS.Options.notice and NS.Options.notice:IsShown()"))
+        self.lua.execute("NS.Options.notice.off._scripts.OnClick()")                        # "switch the voices off"
+        self.assertFalse(self.lua.eval("NS.db.voice"))
+        self.assertFalse(self.lua.eval("NS.Options.notice:IsShown()"))
+        self.lua.execute("Fire('PLAYER_ENTERING_WORLD', true)")
+        self.assertFalse(self.lua.eval("NS.Options.notice:IsShown()"))       # told once
+        self.lua.execute("NS.Options:SetVoice(true)")                             # the switch of the window and the menu
+        self.assertTrue(self.lua.eval("NS.db.voice"))
+        self.lua.execute("NS.db.voiceNotice = nil; Fire('PLAYER_ENTERING_WORLD', true); NS.Options.notice.keep._scripts.OnClick()")
+        self.assertTrue(self.lua.eval("NS.db.voice and NS.db.voiceNotice"))       # kept, and not told again
+
     def test_the_window_opens(self):
         self.lua.execute("SlashCmdList.KORUMWASTED('')")
         self.assertTrue(self.lua.eval("KorumWastedOptions:IsShown()"))
