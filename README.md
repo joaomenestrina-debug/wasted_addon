@@ -11,9 +11,11 @@ answers the game with the memes everybody knows.
 - **Mission passed** - hand in a quest and get the golden **MISSION PASSED!** with **RESPECT +** under it.
 - **Mission failed** - abandon a quest, or fail one, and the red **MISSION FAILED!** shows with the quest's name.
 - **Level up** - **RESPECT +** and your new level.
-- **Quips** - your character says well-known lines at sixteen moments, in a speech balloon over its head: low health
+- **Quips** - your character says well-known lines at 27 moments, in a speech balloon over its head: low health
   (*"This is fine."*), three deaths in a row, a rare item (*"Stonks."*), a dungeon, the hearthstone, going AFK and more.
-  Only you see them: nothing is sent to the chat.
+  Only you see them, unless you turn on speaking in the chat for real.
+- **Voices (beta)** - the lines are said out loud, in a voice of your character's race and sex, in English and
+  Brazilian Portuguese.
 
 Everything has a sound of its own (original ones, made for the addon), the signs have a big bold font of their own,
 and every sign can be switched off.
@@ -23,8 +25,8 @@ and every sign can be switched off.
 Type `/wasted` (or go to Options > AddOns > Korum Wasted).
 
 - **General** - a button to try each sign, where each kind of sign goes on the screen (drag them), a switch for each
-  one, sound on or off, and the language.
-- **Quips** - balloon or caption, and for each moment a switch, a try button and your own lines.
+  one, sound and voices on or off, a switch to mute the game's error speech, and the language.
+- **Quips** - balloon or caption, the voices, the chat for real, the diagnosis, and for each moment a switch, a try button and your own lines.
 - **Texts** - write your own words for every sign, and choose how long the death sign stays.
 - **Sounds** - play each sound and see where it comes from.
 
@@ -38,7 +40,8 @@ game after adding files. Only use sounds and fonts you have the right to use.
 ## Details
 
 - English and Brazilian Portuguese (chosen in the window, or by the game's language).
-- Nothing in the game is changed: the addon only shows signs and plays sounds.
+- The addon only shows signs, says lines and plays sounds. It writes in the chat, or mutes the game's error speech, only
+  if you turn that on.
 - The gray screen sits under the windows of the game, so you can still click to release the spirit.
 - The font of the signs is [Bowlby One](https://fonts.google.com/specimen/Bowlby+One) by Vernon Adams, under the SIL
   Open Font License (`Media/Fonts/OFL.txt`).

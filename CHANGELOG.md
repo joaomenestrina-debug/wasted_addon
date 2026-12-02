@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1
+- Eleven new moments (27 in all): sitting down to rest, gathering, a buff from someone, a potion, a profession going up, low mana, the bank, a vendor, a capital city, an inn, and a loose line now and then. All with voices.
+- The voices were all checked again: the ones that repeated or mumbled after the line were trimmed or made anew.
+- New option: speak in the chat for real (off by default): /say inside dungeons, an emote outside or the balloon as before. One line every two minutes at most.
+- New option: mute the game's error speech ("Not enough mana"), so it does not talk over your character. It is given back when you switch it off.
+- New option: diagnosis, which tells in the chat when a moment was noticed and why a line was not said.
+- Mounting up, going AFK, the hearthstone, low health, coming back to life and long dives are noticed more reliably.
+- Values the game keeps secret no longer cause hidden errors.
+
 ## 1.1.0
 - Voices (beta): your character says the quips out loud, in a voice of its race and sex (sixteen voices, English and Brazilian Portuguese).
 - The voices can be switched off on the warning shown once, in the window (General and Quips) or with the button in Options > AddOns.
