@@ -61,10 +61,13 @@ local function BuildGeneral(win, CW)
     end
 
     -- the sound and the voices (beta) near the top: easy to switch off
-    card, y = Kit.Card(s.frame, y, CW, T("card_sound"), 42 + 46)
+    card, y = Kit.Card(s.frame, y, CW, T("card_sound"), 42 + 46 + 46)
     Toggle(card, 0, "sound")
     s.syncs[#s.syncs + 1] = Kit.Toggle(card.content, -46, T("voice"), T("voiceD"),
         function() return KW.db.voice ~= false end, function(v) O:SetVoice(v) end)
+    -- the game's own error speech of the character ("Not enough mana"...), which talks over the quips
+    s.syncs[#s.syncs + 1] = Kit.Toggle(card.content, -92, T("muteErrors"), T("muteErrorsD"),
+        function() return KW.db.muteErrors == true end, function(v) KW:MuteErrors(v) end)
 
     -- where the signs go: the window steps aside, three boxes are dragged on the screen, and it comes back
     card, y = Kit.Card(s.frame, y, CW, T("card_pos"), 62)
@@ -284,7 +287,7 @@ local function BuildQuips(win, CW)
     local Q = KW.Quips
     local y = -8
     local card
-    card, y = Kit.Card(s.frame, y, CW, T("card_quips"), 42 + 38 + 46)
+    card, y = Kit.Card(s.frame, y, CW, T("card_quips"), 42 + 38 + 46 + 46 + 46 + 38)
     s.syncs[#s.syncs + 1] = Kit.Toggle(card.content, 0, T("quips"), T("quipsD"),
         function() return KW.db.quips ~= false end, function(v) KW.db.quips = v and true or false end)
     -- how they are shown: a balloon over the character, or a caption low on the screen
@@ -295,6 +298,17 @@ local function BuildQuips(win, CW)
     -- said out loud, in a voice of the character's race
     s.syncs[#s.syncs + 1] = Kit.Toggle(card.content, -84, T("voice"), T("voiceD"),
         function() return KW.db.voice ~= false end, function(v) O:SetVoice(v) end)
+    -- the diagnosis: why each quip was said or not, in the chat
+    s.syncs[#s.syncs + 1] = Kit.Toggle(card.content, -130, T("diag"), T("diagD"),
+        function() return KW.db.diag == true end,
+        function(v) KW.db.diag = v and true or false; if v then Q.TellMissing() end end)
+    -- said in the chat for real (off by default): /say inside instances; outside, the emote or the balloon
+    s.syncs[#s.syncs + 1] = Kit.Toggle(card.content, -176, T("chat"), T("chatD"),
+        function() return KW.db.quipChat == true end, function(v) KW.db.quipChat = v and true or false end)
+    s.syncs[#s.syncs + 1] = Kit.Segmented(card.content, -222,
+        {{value = "emote", label = T("chatEmote")}, {value = "balloon", label = T("chatBalloon")}},
+        function() return KW.db.quipChatOutside == "balloon" and "balloon" or "emote" end,
+        function(v) KW.db.quipChatOutside = v end)
 
     card, y = Kit.Card(s.frame, y, CW, T("card_moments"), #Q.MOMENTS * 42)
     s.rows = {}

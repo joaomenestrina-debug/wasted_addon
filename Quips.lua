@@ -32,8 +32,19 @@ Q.MOMENTS = {
     {id = "dungeon", cooldown = 120},
     {id = "highzone", cooldown = 300},
     {id = "hearth", cooldown = 60},
-    {id = "mount", cooldown = 300, chance = 0.25},
+    {id = "mount", cooldown = 180},
     {id = "afk", cooldown = 120},
+    {id = "rest", cooldown = 180},
+    {id = "gather", cooldown = 180},
+    {id = "buff", cooldown = 180},
+    {id = "potion", cooldown = 60},
+    {id = "profup", cooldown = 240},
+    {id = "lowmana", cooldown = 120},
+    {id = "bank", cooldown = 300},
+    {id = "vendor", cooldown = 300},
+    {id = "city", cooldown = 600},
+    {id = "inn", cooldown = 600},
+    {id = "random", cooldown = 420},
 }
 local BY_ID = {}
 for _, m in ipairs(Q.MOMENTS) do BY_ID[m.id] = m end
@@ -102,15 +113,48 @@ function Q.VoicePath(id, n)
     return KW.DIR .. "Voices\\" .. KW.Lang() .. "\\" .. Q.Body() .. "\\" .. id .. "_" .. n .. ".ogg"
 end
 
+-- The diagnosis (a switch in the window): each moment noticed is told in the chat, with what stopped it. Always false.
+function Q.Tell(id, why)
+    if KW.db and KW.db.diag then KW.Print("|cffaaaaaa" .. (KW.T("q_" .. id) or id) .. ":|r " .. tostring(why)) end
+    return false
+end
+
+-- what the moments need from the game, and what this game lacks of it
+Q.NEEDS = {
+    {"IsMounted", function() return IsMounted end}, {"UnitIsAFK", function() return UnitIsAFK end},
+    {"UnitCastingInfo", function() return UnitCastingInfo end}, {"IsSubmerged", function() return IsSubmerged end},
+    {"IsFalling", function() return IsFalling end}, {"UnitIsDeadOrGhost", function() return UnitIsDeadOrGhost end},
+    {"GetNumGroupMembers", function() return GetNumGroupMembers end}, {"UnitAffectingCombat", function() return UnitAffectingCombat end},
+    {"GetUnitSpeed", function() return GetUnitSpeed end}, {"C_UnitAuras", function() return C_UnitAuras and C_UnitAuras.GetAuraDataByIndex end},
+    {"GetMoney", function() return GetMoney end}, {"IsInInstance", function() return IsInInstance end},
+    {"C_Map.GetMapLevels", function() return C_Map and C_Map.GetMapLevels end},
+    {"C_MountJournal.GetMountFromSpell", function() return C_MountJournal and C_MountJournal.GetMountFromSpell end},
+}
+function Q.Missing()
+    local out = {}
+    for _, need in ipairs(Q.NEEDS) do
+        local ok, got = pcall(need[2])
+        if not (ok and got) then out[#out + 1] = need[1] end
+    end
+    return out
+end
+function Q.TellMissing()
+    local missing = Q.Missing()
+    if #missing > 0 then KW.Print(KW.T("diagMissing"):format(table.concat(missing, ", ")))
+    else KW.Print(KW.T("diagAll")) end
+end
+
 -- Says a line of the moment, when it may. force: the test button (no cooldown, no chance). arg: what "%s" becomes.
 function Q:Say(id, arg, force)
     local m = BY_ID[id]
     if not m or not KW.db then return false end
     if not force then
-        if not self:Enabled(id) then return false end
-        if last[id] and Now() - last[id] < m.cooldown then return false end
-        if m.chance and (KW.Roll or math.random)() > m.chance then return false end
-        if KW.Screen:Busy() or KW.Screen.moving then return false end
+        if not self:Enabled(id) then return Q.Tell(id, KW.T("diagOff")) end
+        if last[id] and Now() - last[id] < m.cooldown then
+            return Q.Tell(id, KW.T("diagWait"):format(math.ceil(m.cooldown - (Now() - last[id]))))
+        end
+        if m.chance and (KW.Roll or math.random)() > m.chance then return Q.Tell(id, KW.T("diagChance")) end
+        if KW.Screen:Busy() or KW.Screen.moving then return Q.Tell(id, KW.T("diagBusy")) end
     end
     local lines, own = self:Lines(id)
     local line, n = Pick(lines)
@@ -122,7 +166,12 @@ function Q:Say(id, arg, force)
         line = ok and done or line
     end
     last[id] = Now()
-    -- said by the character in a balloon, or as a caption low on the screen
+    if not force then Q.Tell(id, KW.T("diagSaid")) end
+    -- said in the chat for real (when the player wants it), else in a balloon or a caption only the player sees
+    if not force and Q.Chat(id, line) then
+        KW:Play("quip_" .. id)
+        return true
+    end
     if KW.db.quipStyle == "caption" then
         KW.Screen:Caption(line, "", "quip_" .. id)
     else
@@ -130,6 +179,46 @@ function Q:Say(id, arg, force)
     end
     return true
 end
+
+-- The chat for real (a switch, off by default). The game lets an addon /say only inside an instance (outside, only a
+-- click of the player may); outside there is the emote, or the balloon. One line every CHAT_GAP seconds at most: the
+-- others are shown only to the player. Some moments are never sent (AFK: nobody is there to say it).
+Q.CHAT_GAP = 120
+Q.CHAT_NEVER = {afk = true}
+local chatLast
+function Q.ChatChannel()
+    local ok, inside, kind = pcall(IsInInstance)
+    if ok and inside and kind ~= "none" then return "SAY" end
+    if KW.db.quipChatOutside == "balloon" then return nil end
+    return "EMOTE"
+end
+function Q.Chat(id, line)
+    if not KW.db.quipChat or Q.CHAT_NEVER[id] then return false end
+    local channel = Q.ChatChannel()
+    if not channel then return false end
+    if chatLast and Now() - chatLast < Q.CHAT_GAP then
+        Q.Tell(id, KW.T("diagChatGap"):format(math.ceil(Q.CHAT_GAP - (Now() - chatLast))))
+        return false
+    end
+    local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or _G.SendChatMessage
+    if not send then return false end
+    local text = channel == "EMOTE" and KW.T("chatEmoteText"):format(line) or line
+    Q.blocked = false
+    local ok = pcall(send, text, channel)
+    if not ok or Q.blocked then
+        Q.Tell(id, KW.T("diagChatBlocked"))
+        return false
+    end
+    chatLast = Now()
+    Q.Tell(id, KW.T("diagChat"):format(channel == "SAY" and "/s" or "/e"))
+    return true
+end
+-- a message the game would not let go: told by the diagnosis, and the line is shown to the player instead
+local function Blocked(_, addon)
+    if addon == "KorumWasted" then Q.blocked = true end
+end
+KW:On("ADDON_ACTION_BLOCKED", Blocked)
+KW:On("ADDON_ACTION_FORBIDDEN", Blocked)
 
 -- every moment may have a sound of the player's own
 local function TakeVoice()
@@ -245,19 +334,80 @@ end)
 
 -- a long fall, mounting up: looked at a few times a second
 local watcher = CreateFrame("Frame")
-local acc, falling, said = 0, 0, false
+local acc, falling, said, eatAcc = 0, 0, false, 0
+local Watch
 watcher:SetScript("OnUpdate", function(_, elapsed)
     acc = acc + (elapsed or 0)
     if acc < 0.25 then return end
     local step = acc
     acc = 0
+    -- this client may hand any of these as a secret value: an error here is told once, never at every frame
+    local ok, err = pcall(Watch, step)
+    if not ok then KW.Told(err) end
+end)
+function Watch(step)
     if IsFalling and Safe(IsFalling) and not (IsFlying and Safe(IsFlying)) then
         falling = falling + step
         if falling >= 2 and not said then said = true; Q:Say("fall") end
     else
         falling, said = 0, false
     end
-end)
+    if Q.CheckMount then Q.CheckMount(); Q.CheckAfk(); Q.CheckCast() end
+    Q.CheckBody(step)
+    Q.CheckActive(step)
+    eatAcc = eatAcc + step
+    if eatAcc >= 1 and Q.CheckEating then eatAcc = 0; Q.CheckEating() end
+end
+
+-- now and then, out in the world: after each minute of walking or fighting, a chance of a loose line
+local active = 0
+function Q.CheckActive(step)
+    -- the speed may be a secret number (it cannot be compared): then "moving" is asked the other way
+    local okM, moving = pcall(function() return GetUnitSpeed("player") > 0 end)
+    if not okM then okM, moving = pcall(function() return IsPlayerMoving() and true or false end) end
+    moving = okM and moving or false
+    local okF, fight = pcall(function() return UnitAffectingCombat("player") and true or false end)
+    if not (moving or (okF and fight)) then return end
+    active = active + (step or 0)
+    if active < 60 then return end
+    active = 0
+    if (KW.Roll or math.random)() <= 0.3 then Q:Say("random") end
+end
+
+-- the rest that an event may fail to tell, looked at with the fall: low health, a mate down, back to life, a long dive
+local wasLow, wasLowMana, wasDeadNow, under, dived = false, false, nil, 0, false
+function Q.CheckBody(step)
+    local okLow, low = pcall(Q.LowHealth)
+    low = okLow and low or false
+    if low and not wasLow then Q:Say("lowhp") end
+    wasLow = low
+    -- low on mana (under a fifth), for those who have mana; a secret number in a fight is left alone
+    local okMana, lowMana = pcall(function()
+        local max = UnitPowerMax("player", 0)
+        return max > 0 and UnitPower("player", 0) / max < 0.2
+    end)
+    if okMana then
+        lowMana = lowMana and true or false
+        if lowMana and not wasLowMana then Q:Say("lowmana") end
+        wasLowMana = lowMana
+    end
+    local n = (GetNumGroupMembers and Safe(GetNumGroupMembers)) or 0
+    if type(n) == "number" and n > 1 then
+        local raid = IsInRaid and Safe(IsInRaid)
+        for i = 1, raid and math.min(n, 40) or math.min(n - 1, 4) do pcall(Q.CheckGroup, Q, (raid and "raid" or "party") .. i) end
+    end
+    -- back to life in any way: resurrected, at the corpse, at the spirit healer
+    local dead = UnitIsDeadOrGhost and Safe(UnitIsDeadOrGhost, "player") and true or false
+    if wasDeadNow and not dead then KW.After(1.2, function() Q:Say("revive") end) end
+    wasDeadNow = dead
+    local wet = (IsSubmerged and Safe(IsSubmerged)) and true or false
+    if wet and not dead then
+        under = under + (step or 0)
+        if under >= 20 and not dived then dived = true; Q:Say("breath") end
+    else
+        under, dived = 0, false
+    end
+end
 Q.watcher = watcher
 
 -- a rare item or better: the quality is in the link ("|cnIQ3:" in the new links, the colour in the old ones)
@@ -332,26 +482,264 @@ local function IsHearth(spell)
         local info = C_Spell and C_Spell.GetSpellInfo and Safe(C_Spell.GetSpellInfo, 8690)
         hearthName = (type(info) == "table" and info.name) or (GetSpellInfo and Safe(GetSpellInfo, 8690)) or false
     end
-    if not hearthName then return false end
+    local name = spell
+    if type(spell) == "number" then
+        local info = C_Spell and C_Spell.GetSpellInfo and Safe(C_Spell.GetSpellInfo, spell)
+        name = (type(info) == "table" and info.name) or (GetSpellInfo and Safe(GetSpellInfo, spell))
+    end
+    if type(name) ~= "string" then return false end
+    if hearthName and name:find(hearthName, 1, true) then return true end
+    -- the stone's own name (the item), when the client gives the spell no name
+    local stone = (C_Item and C_Item.GetItemNameByID and Safe(C_Item.GetItemNameByID, 6948))
+        or (GetItemInfo and Safe(GetItemInfo, 6948))
+    return type(stone) == "string" and stone ~= "" and name:find(stone, 1, true) ~= nil
+end
+Q.IsHearth = IsHearth
+-- gathering: mining, herbs, skinning, fishing; told by the name of the first rank's spell (so in any language, any rank)
+local GATHER = {2575, 2366, 8613, 7620}
+local gatherNames
+local function SpellName(spell)
+    if type(spell) ~= "number" then return spell end
     local info = C_Spell and C_Spell.GetSpellInfo and Safe(C_Spell.GetSpellInfo, spell)
-    local name = (type(info) == "table" and info.name) or (GetSpellInfo and Safe(GetSpellInfo, spell))
-    return type(name) == "string" and name:find(hearthName, 1, true) ~= nil
+    return (type(info) == "table" and info.name) or (GetSpellInfo and Safe(GetSpellInfo, spell))
+end
+function Q.IsGather(spell)
+    if not gatherNames then
+        gatherNames = {}
+        for _, id in ipairs(GATHER) do
+            local name = SpellName(id)
+            if type(name) == "string" and name ~= "" then gatherNames[name] = true end
+        end
+    end
+    for _, id in ipairs(GATHER) do if spell == id then return true end end
+    local name = SpellName(spell)
+    return type(name) == "string" and gatherNames[name] == true
+end
+
+local function CastStarted(spell)
+    local ok, yes = pcall(IsHearth, spell)
+    if ok and yes then Q:Say("hearth"); return end
+    local okG, gather = pcall(Q.IsGather, spell)
+    if okG and gather then Q:Say("gather") end
+end
+KW:On("UNIT_SPELLCAST_CHANNEL_START", function(_, unit, _, spell)
+    if unit == "player" and spell then CastStarted(spell) end
+end)
+
+-- a buff from someone else: a helpful aura of a while (a minute or more) that the player did not put on themself.
+-- The game names who put it only when that one has a name for the player (the group, the target): a stranger's buff,
+-- or an NPC's, comes with no source, and is a buff all the same
+function Q.FromSomeone(aura)
+    if type(aura) ~= "table" or not aura.isHelpful then return false end
+    if not (type(aura.duration) == "number" and aura.duration >= 60) then return false end
+    local src = aura.sourceUnit
+    if type(src) == "string" and UnitIsUnit and (Safe(UnitIsUnit, src, "player") or Safe(UnitIsUnit, src, "pet")) then
+        return false
+    end
+    return true
+end
+-- a mount is a buff too: the game tells which spells are mounts (the mount journal)
+function Q.IsMountAura(aura)
+    if type(aura) ~= "table" or not aura.spellId then return false end
+    local get = C_MountJournal and C_MountJournal.GetMountFromSpell
+    return get and get(aura.spellId) ~= nil or false
+end
+KW:On("UNIT_AURA", function(_, unit, info)
+    if unit ~= "player" then return end
+    -- in a fight the game may hand the list as a secret: then it cannot be read, and nothing is said
+    pcall(function()
+        if type(info) ~= "table" or type(info.addedAuras) ~= "table" then return end
+        for _, aura in ipairs(info.addedAuras) do
+            if Q.IsMountAura(aura) then Q:Say("mount"); return end
+            if Q.FromSomeone(aura) then Q:Say("buff"); return end
+        end
+    end)
+end)
+
+-- a potion: the spells of the potions in the bags are known beforehand (no hook on the action buttons: those are the
+-- game's protected ones); when one of those spells goes off, a potion was drunk
+local potionSpells = {}
+function Q.IsPotion(item)
+    if not item then return false end
+    local get = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    if not get then return false end
+    local _, _, _, _, _, class, sub = get(item)
+    return class == 0 and sub == 1
+end
+function Q.ScanPotions()
+    if not (C_Container and C_Container.GetContainerNumSlots and C_Item and C_Item.GetItemSpell) then return end
+    local found = {}
+    for bag = 0, 4 do
+        for slot = 1, Safe(C_Container.GetContainerNumSlots, bag) or 0 do
+            local info = Safe(C_Container.GetContainerItemInfo, bag, slot)
+            local id = type(info) == "table" and info.itemID
+            if id and Safe(Q.IsPotion, id) then
+                local _, spell = Safe(C_Item.GetItemSpell, id)
+                if spell then found[spell] = true end
+            end
+        end
+    end
+    potionSpells = found
+end
+Q.potionSpells = function() return potionSpells end
+local scanning
+KW:On("BAG_UPDATE_DELAYED", function()
+    if scanning then return end
+    scanning = true
+    KW.After(1, function() scanning = false; pcall(Q.ScanPotions) end)
+end)
+KW:On("PLAYER_ENTERING_WORLD", function() KW.After(3, function() pcall(Q.ScanPotions) end) end)
+KW:On("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spell)
+    if unit ~= "player" then return end
+    local ok, yes = pcall(function() return potionSpells[spell] == true end)
+    if ok and yes then Q:Say("potion") end
+end)
+
+-- walking into a capital city (its map, or a map inside it). The old clients number the maps their own way.
+local CITIES_OLD = {[1453] = true, [1454] = true, [1455] = true, [1456] = true, [1457] = true, [1458] = true}
+local CITIES = {[84] = true, [85] = true, [86] = true, [87] = true, [88] = true, [89] = true, [90] = true, [103] = true,
+    [110] = true, [111] = true, [125] = true, [391] = true, [392] = true, [393] = true, [394] = true, [627] = true,
+    [628] = true, [1161] = true, [1165] = true, [1670] = true, [2112] = true, [2339] = true}
+function Q.InCity()
+    local build = GetBuildInfo and select(4, GetBuildInfo())
+    local list = (type(build) == "number" and build < 20000) and CITIES_OLD or CITIES
+    local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    for _ = 1, 4 do
+        if not map then return false end
+        if list[map] then return true end
+        local info = C_Map.GetMapInfo and C_Map.GetMapInfo(map)
+        map = type(info) == "table" and info.parentMapID or nil
+    end
+    return false
+end
+local inCity
+local function CityCheck()
+    local ok, now = pcall(Q.InCity)
+    now = ok and now or false
+    if now and inCity == false then Q:Say("city") end
+    inCity = now
+end
+KW:On("ZONE_CHANGED_NEW_AREA", CityCheck)
+KW:On("ZONE_CHANGED", CityCheck)
+KW:On("PLAYER_ENTERING_WORLD", CityCheck)
+
+-- walking into an inn: resting starts outside a capital city
+local resting
+KW:On("PLAYER_UPDATE_RESTING", function()
+    local ok, now = pcall(function() return IsResting() and true or false end)
+    if not ok then return end
+    local okCity, city = pcall(Q.InCity)
+    if now and resting == false and not (okCity and city) then Q:Say("inn") end
+    resting = now
+end)
+KW:On("PLAYER_ENTERING_WORLD", function()
+    local ok, now = pcall(function() return IsResting() and true or false end)
+    resting = ok and now or false
+end)
+
+-- the bank, a vendor
+KW:On("BANKFRAME_OPENED", function() Q:Say("bank") end)
+KW:On("MERCHANT_SHOW", function() Q:Say("vendor") end)
+
+-- a profession goes up: the game's "Your skill in %s has increased to %d." line, when the skill is a profession
+-- (the weapon skills of the old clients go up all the time: they are left out)
+function Q.SkillUp(text)
+    local form = _G.SKILL_RANK_UP
+    if type(text) ~= "string" or type(form) ~= "string" then return nil end
+    local pattern = "^" .. form:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%s", "(.-)"):gsub("%%d", "%%d+") .. "$"
+    return text:match(pattern)
+end
+function Q.IsProfession(name)
+    if not (GetProfessions and GetProfessionInfo) then return true end
+    local list = {Safe(GetProfessions)}
+    local okAll, all = pcall(function() return {GetProfessions()} end)
+    if okAll then list = all end
+    for i = 1, 6 do
+        local index = list[i]
+        if index then
+            local prof = Safe(GetProfessionInfo, index)
+            if prof == name then return true end
+        end
+    end
+    return false
+end
+KW:On("CHAT_MSG_SKILL", function(_, text)
+    local name = Q.SkillUp(text)
+    if name and Q.IsProfession(name) then Q:Say("profup") end
+end)
+
+-- resting: sitting down (the sit key, /sit), eating or drinking (the Food and Drink auras, by their names)
+local sitting = false
+local function SitDown()
+    if sitting then return end
+    sitting = true
+    Q:Say("rest")
+end
+local function Airborne()
+    return (IsMounted and Safe(IsMounted)) or (IsFlying and Safe(IsFlying)) or (IsSwimming and Safe(IsSwimming))
+        or (IsFalling and Safe(IsFalling))
+end
+if hooksecurefunc then
+    pcall(hooksecurefunc, "SitStandOrDescendStart", function()
+        if sitting then sitting = false elseif not Airborne() then SitDown() end
+    end)
+    pcall(hooksecurefunc, "DoEmote", function(token)
+        if type(token) == "string" and token:upper() == "SIT" then SitDown() end
+    end)
+end
+KW:On("PLAYER_STARTED_MOVING", function() sitting = false end)
+KW:On("PLAYER_REGEN_DISABLED", function() sitting = false end)
+
+local REST_AURAS = {433, 430, 167152}   -- Food, Drink, Refreshment
+local restNames, eating
+function Q.Eating()
+    if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return false end
+    if not restNames then
+        restNames = {}
+        for _, id in ipairs(REST_AURAS) do
+            local name = SpellName(id)
+            if type(name) == "string" and name ~= "" then restNames[name] = true end
+        end
+    end
+    for i = 1, 40 do
+        local aura = Safe(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
+        if type(aura) ~= "table" then return false end
+        local ok, hit = pcall(function() return restNames[aura.name] == true end)
+        if ok and hit then return true end
+    end
+    return false
+end
+function Q.CheckEating()
+    local now = Q.Eating()
+    if now and not eating then SitDown() end
+    eating = now
 end
 KW:On("UNIT_SPELLCAST_START", function(_, unit, _, spell)
-    if unit == "player" and type(spell) == "number" then
-        local ok, yes = pcall(IsHearth, spell)
-        if ok and yes then Q:Say("hearth") end
-    end
+    if unit == "player" and spell then CastStarted(spell) end
 end)
 
-KW:On("PLAYER_MOUNT_DISPLAY_CHANGED", function()
-    if IsMounted and Safe(IsMounted) then Q:Say("mount") end
-end)
-
-local wasAfk = false
-KW:On("PLAYER_FLAGS_CHANGED", function(_, unit)
-    if unit ~= "player" or not UnitIsAFK then return end
+-- mounting up and going away: told by their events, and also looked at with the long fall (some clients send no event)
+local wasMounted, wasAfk, lastCast = nil, false, nil
+function Q.CheckMount()
+    if not IsMounted then return end
+    local up = Safe(IsMounted) and true or false
+    if up and wasMounted == false then Q:Say("mount") end
+    wasMounted = up
+end
+function Q.CheckAfk()
+    if not UnitIsAFK then return end
     local afk = Safe(UnitIsAFK, "player") and true or false
     if afk and not wasAfk then Q:Say("afk") end
     wasAfk = afk
-end)
+end
+function Q.CheckCast()
+    if not UnitCastingInfo then return end
+    local ok, name, _, _, _, _, _, castID, _, spell = pcall(UnitCastingInfo, "player")
+    if not (ok and name) then lastCast = nil; return end
+    local key = tostring(castID or name)
+    if key == lastCast then return end
+    lastCast = key
+    CastStarted(spell or name)
+end
+KW:On("PLAYER_MOUNT_DISPLAY_CHANGED", Q.CheckMount)
+KW:On("PLAYER_FLAGS_CHANGED", function(_, unit) if unit == "player" then Q.CheckAfk() end end)

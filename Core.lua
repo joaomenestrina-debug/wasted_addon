@@ -51,6 +51,15 @@ local function Merge(into, from)
     end
 end
 
+-- an error of the addon: told once in the chat (the game hides its own error window), never again at every frame
+function KW.Told(err)
+    KW.told = KW.told or {}
+    local key = tostring(err)
+    if KW.told[key] then return end
+    KW.told[key] = true
+    print("|cffff5555Korum Wasted (" .. KW.T("error") .. ")|r: " .. key)
+end
+
 local frame = CreateFrame("Frame")
 local handlers = {}
 
@@ -74,21 +83,35 @@ frame:SetScript("OnEvent", function(_, event, ...)
     end
     for _, fn in ipairs(handlers[event] or {}) do
         local ok, err = pcall(fn, event, ...)
-        -- the same error is told once, not at every event
-        if not ok then
-            KW.told = KW.told or {}
-            local key = tostring(err)
-            if not KW.told[key] then
-                KW.told[key] = true
-                print("|cffff5555Korum Wasted (" .. KW.T("error") .. ")|r: " .. key)
-            end
-        end
+        if not ok then KW.Told(err) end
     end
 end)
 frame:RegisterEvent("ADDON_LOADED")
 
 function KW.After(seconds, fn)
     if C_Timer and C_Timer.After then C_Timer.After(seconds, fn) else fn() end
+end
+
+-- The character's error speech of the game ("Not enough mana", "I can't do that yet"): switched off while the option is
+-- on, and given back as it was when the option goes off. It is a setting of the game (a CVar), kept by the game itself.
+local function CVar(name, value)
+    local set = (C_CVar and C_CVar.SetCVar) or SetCVar
+    local get = (C_CVar and C_CVar.GetCVar) or GetCVar
+    if value ~= nil and set then pcall(set, name, value) end
+    local ok, now = pcall(get or function() end, name)
+    return ok and now or nil
+end
+function KW:MuteErrors(on)
+    local db = self.db
+    if on then
+        if not db.muteErrors then db.errorSpeechWas = CVar("Sound_EnableErrorSpeech") or "1" end
+        db.muteErrors = true
+        CVar("Sound_EnableErrorSpeech", "0")
+    else
+        if db.muteErrors then CVar("Sound_EnableErrorSpeech", db.errorSpeechWas or "1") end
+        db.muteErrors = false
+        db.errorSpeechWas = nil
+    end
 end
 
 function KW.Print(msg) print("|cFF40D9CEKorum Wasted|r " .. tostring(msg)) end

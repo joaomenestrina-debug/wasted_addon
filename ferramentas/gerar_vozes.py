@@ -15,6 +15,8 @@ ferramentas/vozes_corpos.py goes on top (pedalboard). Chatterbox lives in its ow
     arquivo/chatterbox/venv/Scripts/python ferramentas/gerar_vozes.py            every body (what is done is kept)
     arquivo/chatterbox/venv/Scripts/python ferramentas/gerar_vozes.py orc-male   only those bodies
     ... --de-novo                                                                 say them all again
+    ... --calmo                                                                   less feeling, closer to the text (for the
+                                                                                  few lines that keep babbling)
 
 The lines go to arquivo/chatterbox/Voices first (the process sometimes falls on Windows: run it again and it goes on from
 where it stopped); when every body is done they replace Voices/. Lines with "%s" (the zone's name) have no voice.
@@ -39,7 +41,9 @@ LANGS = {"enUS": ("en-us", "en"), "ptBR": ("pt-br", "pt")}
 # how much feeling each moment gets (times MORE); the owner chose the "mais" level (29/11)
 FEEL = {"lowhp": 1.0, "deaths": 0.8, "partydeath": 0.8, "wipe": 0.8, "revive": 1.0, "breath": 0.9, "fall": 1.2,
         "loot": 1.1, "spend": 0.9, "bagsfull": 0.7, "login": 0.9, "dungeon": 1.2, "highzone": 0.7, "hearth": 0.7,
-        "mount": 1.1, "afk": 0.6}
+        "mount": 1.1, "afk": 0.6,
+        "rest": 0.6, "gather": 0.9, "random": 0.9,
+        "buff": 1.2, "potion": 1.0, "profup": 1.1, "lowmana": 1.0, "bank": 0.9, "vendor": 0.9, "city": 1.1, "inn": 1.1}
 MORE, CFG, TEMP = 1.6, 0.15, 0.9
 
 # how a line is said, when the written one would be read wrong or flat
@@ -47,7 +51,7 @@ SAY = {
     "enUS": {"+1000 aura.": "Plus one thousand aura!", "-1000 aura.": "Minus one thousand aura.",
              "Brb, touching grass.": "Be right back, touching grass.", "GG, go next.": "G G, go next.",
              "6 7.": "Six... seven!", "Ight, imma head out.": "Aight, I'mma head out.", "NPC mode on.": "N P C mode on.",
-             "This is fine.": "This is fine...", "Leeroy Jenkins!": "LEEROY JENKINS!!!"},
+             "This is fine.": "This is fine...", "Leeroy Jenkins!": "LEEROY JENKINS!!!", "F.": "Press F."},
     "ptBR": {"+1000 de aura.": "Mais mil de aura!", "-1000 de aura.": "Menos mil de aura.", "GG, próxima.": "Gê gê, próxima.",
              "6 7.": "Seis... sete!", "F.": "Éfe.", "Modo NPC.": "Modo ene pê cê.", "Leeroy Jenkins!": "LÍROI DJÉNKINS!!!",
              "Kachow!": "Catchau!", "Tá tudo bem.": "Tá tudo bem..."},
@@ -77,6 +81,7 @@ def trim(audio, sr, floor=0.02, pad=0.08):
 def main(args):
     from chatterbox.mtl_tts import ChatterboxMultilingualTTS
     again = "--de-novo" in args
+    more, cfg_base = (1.0, 0.5) if "--calmo" in args else (MORE, CFG)
     bodies = [a for a in args if a in vc.BODIES] or list(vc.BODIES)
     lines = quip_lines()
     model = ChatterboxMultilingualTTS.from_pretrained(device="cuda")
@@ -93,10 +98,10 @@ def main(args):
                     if "%s" in text or (os.path.exists(path) and not again):
                         continue
                     said = SAY[lang].get(text, text)
-                    feel = min(2.0, FEEL.get(moment, 1.0) * MORE)
+                    feel = min(2.0, FEEL.get(moment, 1.0) * more)
                     wav = None
                     # a very short line can break the model (an empty alignment): then it is said a little longer, calmer
-                    for attempt, (words, ex, cfg) in enumerate([(said, feel, CFG), (said + "..", feel, 0.3),
+                    for attempt, (words, ex, cfg) in enumerate([(said, feel, cfg_base), (said + "..", feel, max(0.3, cfg_base)),
                                                                 (said.rstrip(".!") + ("... né." if lang == "ptBR" else "... yeah."), 0.8, 0.5)]):
                         try:
                             wav = model.generate(words, language_id=code, audio_prompt_path=ref, exaggeration=ex,

@@ -182,7 +182,7 @@ class Wasted(unittest.TestCase):
             C_QuestLog.SetAbandonQuest(); C_QuestLog.AbandonQuest(); Advance(1)""")
         self.assertEqual((self.state().text, self.state().sub), ("MISSÃO FRACASSADA!", "A Caçada"))
         self.lua.execute("""Advance(8); NS.db.quipStyle = 'caption'; NS.Random = function(n) return 1 end
-            C_Spell = {GetSpellInfo = function(id) return {name = id == 8690 and 'Pedra de Regresso' or (id == 9999 and 'Pedra de Regresso do Viajante' or 'Bola de Fogo')} end}
+            C_Spell = {GetSpellInfo = function(id) local n = ({[8690] = 'Pedra de Regresso', [9999] = 'Pedra de Regresso do Viajante', [133] = 'Bola de Fogo'})[id]; return n and {name = n} end}
             Fire('UNIT_SPELLCAST_START', 'player', 'x', 133); Advance(1)""")
         self.assertFalse(self.state().sign)                                       # not a hearthstone
         self.lua.execute("Fire('UNIT_SPELLCAST_START', 'player', 'x', 9999); Advance(1)")
@@ -285,7 +285,7 @@ class Wasted(unittest.TestCase):
         self.lua.execute("NS.db.quips = true; NS.db.lang = 'enUS'; UnitIsAFK = function() return true end")
         self.lua.execute("Fire('PLAYER_FLAGS_CHANGED', 'player'); Advance(1)")
         self.assertEqual(self.state().text, "Directed by Robert B. Weide.")   # not the first again: no line twice in a row
-        self.assertEqual(len(self.lua.eval("NS.Quips.MOMENTS")), 16)
+        self.assertEqual(len(self.lua.eval("NS.Quips.MOMENTS")), 27)
         for m in self.lua.eval("NS.Quips.MOMENTS").values():                      # every moment has lines and a name, in both
             for lang in ("enUS", "ptBR"):
                 self.assertTrue(self.lua.eval(f"#NS.QUIP_LINES.{lang}.{m.id}") >= 1, m.id)
@@ -345,6 +345,159 @@ class Wasted(unittest.TestCase):
         self.assertTrue(self.lua.eval("NS.db.voice"))
         self.lua.execute("NS.db.voiceNotice = nil; Fire('PLAYER_ENTERING_WORLD', true); NS.Options.notice.keep._scripts.OnClick()")
         self.assertTrue(self.lua.eval("NS.db.voice and NS.db.voiceNotice"))       # kept, and not told again
+
+    def test_mounting_going_away_and_the_hearthstone_are_seen_even_with_no_event(self):
+        self.lua.execute("""NS.db.quipStyle = 'caption'; NS.db.lang = 'ptBR'; NS.Random = function(n) return 1 end; C_Timer = nil
+            MOUNTED = false; IsMounted = function() return MOUNTED end
+            function Tick() NS.Quips.watcher._scripts.OnUpdate(nil, 0.3); Advance(1) end
+            Tick(); MOUNTED = true; Tick()""")
+        self.assertEqual(self.state().text, "Eu sou a velocidade.")              # every time it mounts (with its wait)
+        self.lua.execute("Advance(8); UnitIsAFK = function() return true end; Tick()")
+        self.assertTrue(self.state().sign)
+        self.lua.execute("""Advance(8); UnitIsAFK = function() return false end; C_Spell = nil; GetSpellInfo = nil
+            C_Item = {GetItemNameByID = function(id) return id == 6948 and 'Pedra de Regresso' or nil end}
+            UnitCastingInfo = function() return 'Pedra de Regresso', '', '', 0, 0, false, 'c1', false, nil end; Tick()""")
+        self.assertEqual(self.state().text, "Fui.")                              # the cast is told by the stone's name
+        # back to life at the corpse (no PLAYER_ALIVE), a long dive
+        self.lua.execute("""Advance(8); UnitCastingInfo = nil; DEAD = true; UnitIsDeadOrGhost = function(u) return u == 'player' and DEAD end
+            Tick(); DEAD = false; Tick(); Advance(2)""")
+        self.assertEqual(self.state().text, "Receba!")                           # (not the same place twice in a row)
+        self.lua.execute("Advance(8); IsSubmerged = function() return true end; for i = 1, 70 do NS.Quips.watcher._scripts.OnUpdate(nil, 0.3) end; Advance(1)")
+        self.assertEqual(self.state().text, "Não sei o que estou fazendo.")
+
+    def test_resting_and_gathering_have_their_quips(self):
+        self.lua.execute("""NS.db.quipStyle = 'caption'; NS.db.lang = 'ptBR'; NS.Random = function(n) return 1 end; C_Timer = nil
+            C_Spell = {GetSpellInfo = function(id) local n = ({[2575] = 'Mineração', [433] = 'Comida', [133] = 'Bola de Fogo', [99] = 'Mineração'})[id]; return n and {name = n} end}
+            Fire('UNIT_SPELLCAST_START', 'player', 'x', 133); Advance(1)""")
+        self.assertFalse(self.state().sign)
+        self.lua.execute("Fire('UNIT_SPELLCAST_START', 'player', 'x', 99); Advance(1)")    # another rank of Mining
+        self.assertEqual(self.state().text, "Não é muito, mas é trabalho honesto.")
+        self.lua.execute("""Advance(8); AURAS = {}
+            C_UnitAuras = {GetAuraDataByIndex = function(u, i) return AURAS[i] end}
+            for i = 1, 5 do NS.Quips.watcher._scripts.OnUpdate(nil, 0.3) end; Advance(1)""")
+        self.assertFalse(self.state().sign)
+        self.lua.execute("AURAS = {{name = 'Comida'}}; for i = 1, 5 do NS.Quips.watcher._scripts.OnUpdate(nil, 0.3) end; Advance(1)")
+        self.assertEqual(self.state().text, "Só mais cinco minutinhos...")       # (not the same place twice in a row)
+
+    def test_a_buff_from_another_player_and_a_potion(self):
+        self.lua.execute("""NS.db.quipStyle = 'caption'; NS.db.lang = 'ptBR'; NS.Random = function(n) return 1 end; C_Timer = nil
+            UnitIsUnit = function(a, b) return a == b end
+            Fire('UNIT_AURA', 'player', {addedAuras = {{isHelpful = true, sourceUnit = 'player', duration = 1800}}})
+            Fire('UNIT_AURA', 'player', {addedAuras = {{isHelpful = true, sourceUnit = 'pet', duration = 1800}}})
+            Fire('UNIT_AURA', 'player', {addedAuras = {{isHelpful = true, sourceUnit = 'party1', duration = 12}}})
+            Fire('UNIT_AURA', 'player', {addedAuras = {{isHelpful = false, duration = 1800}}}); Advance(1)""")
+        self.assertFalse(self.state().sign)                     # own buff, the pet's, a short heal, a debuff: nothing
+        self.lua.execute("Fire('UNIT_AURA', 'player', {addedAuras = {{isHelpful = true, sourceUnit = 'party1', duration = 1800}}}); Advance(1)")
+        self.assertEqual(self.state().text, "Valeu, tava precisando.")
+        self.lua.execute("C_Item = {GetItemInfoInstant = function(id) if id == 929 then return 929, '', '', '', 0, 0, 1 end return id, '', '', '', 0, 2, 0 end}")
+        self.assertTrue(self.lua.eval("NS.Quips.IsPotion(929)"))
+        self.assertFalse(self.lua.eval("NS.Quips.IsPotion(25)"))
+        # the potion's spell, known from the bags, goes off; a secret list of auras in a fight is no error
+        self.lua.execute("""Advance(200); PRINTS = {}
+            C_Item.GetItemSpell = function(id) if id == 929 then return 'Poção', 4042 end end
+            C_Container = {GetContainerNumSlots = function(b) return b == 0 and 2 or 0 end,
+                           GetContainerItemInfo = function(b, s) return ({{itemID = 25}, {itemID = 929}})[s] end}
+            NS.Quips.ScanPotions(); Fire('UNIT_SPELLCAST_SUCCEEDED', 'player', 'x', 133); Advance(1)""")
+        self.assertFalse(self.state().sign)
+        self.lua.execute("Fire('UNIT_SPELLCAST_SUCCEEDED', 'player', 'x', 4042); Advance(1)")
+        self.assertEqual(self.state().text, "Desce redondo.")
+        self.lua.execute("Advance(8); Fire('UNIT_AURA', 'player', {addedAuras = setmetatable({}, {__index = function() error('secret') end, __len = function() error('secret') end})})")
+        self.assertEqual(len(self.lua.eval("PRINTS")), 0)
+        # a profession goes up; a weapon skill does not count
+        self.lua.execute("""Advance(8); SKILL_RANK_UP = 'Sua perícia em %s aumentou para %d.'
+            GetProfessions = function() return 3, nil end; GetProfessionInfo = function(i) return i == 3 and 'Mineração' or nil end
+            Fire('CHAT_MSG_SKILL', 'Sua perícia em Espadas aumentou para 41.'); Advance(1)""")
+        self.assertFalse(self.state().sign)
+        self.lua.execute("Fire('CHAT_MSG_SKILL', 'Sua perícia em Mineração aumentou para 41.'); Advance(1)")
+        self.assertEqual(self.state().text, "Subi! Mais ou menos.")
+        # low on mana, once on the way down; a secret number is no error
+        self.lua.execute("""Advance(8); MANA = 100; UnitPowerMax = function() return 100 end; UnitPower = function() return MANA end
+            NS.Quips.watcher._scripts.OnUpdate(nil, 0.3); MANA = 10; NS.Quips.watcher._scripts.OnUpdate(nil, 0.3); Advance(1)""")
+        self.assertEqual(self.state().text, "Preciso de uma bebida.")             # (not the same place twice in a row)
+        self.lua.execute("PRINTS = {}; UnitPower = function() error('secret') end; NS.Quips.watcher._scripts.OnUpdate(nil, 0.3)")
+        self.assertEqual(len(self.lua.eval("PRINTS")), 0)
+        # a stranger's buff (not in the group, not targeted) comes with no source
+        self.lua.execute("Advance(200); NS.db.quipStyle = 'caption'; Fire('UNIT_AURA', 'player', {addedAuras = {{isHelpful = true, duration = 3600}}}); Advance(1)")
+        self.assertTrue(self.state().sign)
+
+    def test_the_error_speech_of_the_game_is_silenced_and_given_back(self):
+        self.lua.execute("""CV = {Sound_EnableErrorSpeech = '1'}
+            C_CVar = {SetCVar = function(k, v) CV[k] = v end, GetCVar = function(k) return CV[k] end}
+            NS:MuteErrors(true)""")
+        self.assertEqual(self.lua.eval("CV.Sound_EnableErrorSpeech"), "0")
+        self.lua.execute("NS:MuteErrors(true); NS:MuteErrors(false)")                # twice on: the first value is kept
+        self.assertEqual(self.lua.eval("CV.Sound_EnableErrorSpeech"), "1")
+
+    def test_a_secret_speed_is_no_error_and_an_error_of_the_watcher_is_told_once(self):
+        self.lua.execute("""PRINTS = {}; GetUnitSpeed = function() return {} end; IsPlayerMoving = function() return true end
+            for i = 1, 400 do NS.Quips.watcher._scripts.OnUpdate(nil, 0.3) end""")
+        self.assertEqual(len(self.lua.eval("PRINTS")), 0)                        # a table cannot be compared: asked the other way
+        self.lua.execute("IsFalling = function() error('boom') end; for i = 1, 20 do NS.Quips.watcher._scripts.OnUpdate(nil, 0.3) end")
+        self.assertEqual(len(self.lua.eval("PRINTS")), 0)                        # Safe() swallows it
+        self.lua.execute("IsFalling = nil; IsMounted = function() return {} end; NS.Quips.CheckMount = function() error('x') end; for i = 1, 20 do NS.Quips.watcher._scripts.OnUpdate(nil, 0.3) end")
+        self.assertEqual(len(self.lua.eval("PRINTS")), 1)                        # told once, not at every frame
+
+    def test_a_mount_is_seen_by_its_buff(self):
+        self.lua.execute("""NS.db.quipStyle = 'caption'; NS.db.lang = 'ptBR'; NS.Random = function(n) return 1 end; C_Timer = nil
+            C_MountJournal = {GetMountFromSpell = function(id) return id == 580 and 7 or nil end}
+            Fire('UNIT_AURA', 'player', {addedAuras = {{spellId = 1459, isHelpful = true}}}); Advance(1)""")
+        self.assertFalse(self.state().sign)
+        self.lua.execute("Fire('UNIT_AURA', 'player', {addedAuras = {{spellId = 580, isHelpful = true}}}); Advance(1)")
+        self.assertEqual(self.state().text, "Eu sou a velocidade.")
+
+    def test_the_bank_and_a_vendor(self):
+        self.lua.execute("""NS.db.quipStyle = 'caption'; NS.db.lang = 'ptBR'; NS.Random = function(n) return 1 end; C_Timer = nil
+            Fire('BANKFRAME_OPENED'); Advance(1)""")
+        self.assertEqual(self.state().text, "Cadê o meu dinheiro?")
+        self.lua.execute("Advance(8); Fire('MERCHANT_SHOW'); Advance(1)")
+        self.assertEqual(self.state().text, "Tem desconto?")                     # (not the same place twice in a row)
+
+    def test_the_lines_said_in_the_chat_for_real(self):
+        self.lua.execute("""NS.db.quipStyle = 'caption'; NS.db.lang = 'ptBR'; NS.Random = function(n) return 1 end; C_Timer = nil
+            SENT = {}; SendChatMessage = function(text, channel) SENT[#SENT + 1] = channel .. ':' .. text end
+            INSIDE = false; IsInInstance = function() return INSIDE, INSIDE and 'party' or 'none' end
+            Fire('BANKFRAME_OPENED'); Advance(1)""")
+        self.assertEqual(self.lua.eval("#SENT"), 0)                               # off by default
+        self.assertEqual(self.state().text, "Cadê o meu dinheiro?")
+        self.lua.execute("Advance(8); NS.db.quipChat = true; Fire('MERCHANT_SHOW'); Advance(1)")
+        self.assertEqual(self.lua.eval("SENT[1]"), 'EMOTE:diz: "Tem desconto?"')   # outside: the emote, no balloon
+        self.assertFalse(self.state().sign)
+        self.lua.execute("Advance(8); INSIDE = true; NS.Quips:Say('city'); Advance(1)")
+        self.assertEqual(self.lua.eval("#SENT"), 1)                               # two minutes between: shown to the player
+        self.assertTrue(self.state().sign)
+        self.lua.execute("Advance(200); NS.Quips:Say('rest'); Advance(1)")
+        self.assertTrue(self.lua.eval("SENT[2]:find('^SAY:') ~= nil"))           # in a dungeon: /say
+        self.lua.execute("Advance(200); NS.Quips:Say('afk'); Advance(1)")
+        self.assertEqual(self.lua.eval("#SENT"), 2)                               # never the AFK ones
+        self.lua.execute("Advance(200); INSIDE = false; NS.db.quipChatOutside = 'balloon'; NS.Quips:Say('bank'); Advance(1)")
+        self.assertEqual(self.lua.eval("#SENT"), 2)                               # outside, the balloon was chosen
+        self.lua.execute("Advance(200); INSIDE = true; SendChatMessage = function() error('blocked') end; NS.Quips:Say('potion'); Advance(1)")
+        self.assertTrue(self.state().sign)                                        # blocked by the game: shown to the player
+
+    def test_walking_into_a_capital_city(self):
+        self.lua.execute("""NS.db.quipStyle = 'caption'; NS.db.lang = 'ptBR'; NS.Random = function(n) return 1 end; C_Timer = nil
+            GetBuildInfo = function() return '1.60', '1', '', 16001 end; MAP = 1429
+            C_Map = {GetBestMapForUnit = function() return MAP end, GetMapInfo = function(m) return {parentMapID = m == 9001 and 1453 or nil} end}
+            Fire('ZONE_CHANGED_NEW_AREA'); MAP = 9001; Fire('ZONE_CHANGED'); Advance(1)""")
+        self.assertEqual(self.state().text, "Civilização, finalmente!")          # a district inside Stormwind
+        self.lua.execute("Advance(8); MAP = 1453; Fire('ZONE_CHANGED'); Advance(1)")
+        self.assertFalse(self.state().sign)                                       # still the same city: once
+        # resting starts in the city: no inn; resting starts out in the world: an inn
+        self.lua.execute("RESTING = false; IsResting = function() return RESTING end; Fire('PLAYER_ENTERING_WORLD'); RESTING = true; Fire('PLAYER_UPDATE_RESTING'); Advance(1)")
+        self.assertFalse(self.state().sign)
+        self.lua.execute("RESTING = false; Fire('PLAYER_UPDATE_RESTING'); MAP = 1429; Fire('ZONE_CHANGED'); RESTING = true; Fire('PLAYER_UPDATE_RESTING'); Advance(1)")
+        self.assertEqual(self.state().text, "A rodada é por minha conta! Brincadeira.")   # (not the same place twice in a row)
+
+    def test_the_diagnosis_tells_in_the_chat_why_a_quip_was_said_or_not(self):
+        self.lua.execute("""NS.db.lang = 'ptBR'; NS.db.diag = true; C_Timer = nil; PRINTS = {}; IsMounted = nil; C_Map = nil
+            NS.Quips.TellMissing(); NS.Quips:Say('afk'); NS.Quips:Say('afk')""")
+        said = "\n".join(self.lua.eval("PRINTS").values())
+        self.assertIn("IsMounted", said)
+        self.assertIn("C_Map.GetMapLevels", said)
+        self.assertIn("Ao ficar ausente (AFK):|r falou", said)
+        self.assertIn("Ao ficar ausente (AFK):|r esperando (120 s)", said)
+        self.lua.execute("NS.db.diag = false; PRINTS = {}; NS.Quips:Say('afk')")
+        self.assertEqual(len(self.lua.eval("PRINTS")), 0)
 
     def test_the_window_opens(self):
         self.lua.execute("SlashCmdList.KORUMWASTED('')")
