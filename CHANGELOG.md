@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.2
+- Speak in the chat for real: where the game does not let an addon use the emote outside dungeons, Korum Wasted now notices it the first time, says so once and keeps the lines in your balloon, so the game's "blocked by an addon" error is not seen again.
+
 ## 1.1.1
 - Eleven new moments (27 in all): sitting down to rest, gathering, a buff from someone, a potion, a profession going up, low mana, the bank, a vendor, a capital city, an inn, and a loose line now and then. All with voices.
 - The voices were all checked again: the ones that repeated or mumbled after the line were trimmed or made anew.

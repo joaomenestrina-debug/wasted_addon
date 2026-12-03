@@ -207,6 +207,12 @@ function Q.Chat(id, line)
     local ok = pcall(send, text, channel)
     if not ok or Q.blocked then
         Q.Tell(id, KW.T("diagChatBlocked"))
+        -- this game does not let an addon use the emote outside instances: say so once, and keep the balloon from now on
+        -- (the switch on the screen shows it), so the game's "an addon was blocked" error is not seen again
+        if channel == "EMOTE" then
+            KW.db.quipChatOutside = "balloon"
+            KW.Print(KW.T("chatEmoteBlocked"))
+        end
         return false
     end
     chatLast = Now()

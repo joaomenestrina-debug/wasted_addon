@@ -473,6 +473,14 @@ class Wasted(unittest.TestCase):
         self.assertEqual(self.lua.eval("#SENT"), 2)                               # outside, the balloon was chosen
         self.lua.execute("Advance(200); INSIDE = true; SendChatMessage = function() error('blocked') end; NS.Quips:Say('potion'); Advance(1)")
         self.assertTrue(self.state().sign)                                        # blocked by the game: shown to the player
+        self.assertEqual(self.lua.eval("NS.db.quipChatOutside"), "balloon")      # a block inside a dungeon keeps the choice
+        self.lua.execute("""NS.db.quipChatOutside = nil; Advance(200); INSIDE = false; TRIES = 0
+            SendChatMessage = function() TRIES = TRIES + 1; Fire('ADDON_ACTION_BLOCKED', 'KorumWasted', 'SendChatMessage') end
+            NS.Quips:Say('bank'); Advance(1)""")
+        self.assertEqual(self.lua.eval("NS.db.quipChatOutside"), "balloon")      # the emote blocked: the balloon from now on
+        self.assertTrue(self.state().sign)
+        self.lua.execute("Advance(200); NS.Quips:Say('merchant'); Advance(1)")
+        self.assertEqual(self.lua.eval("TRIES"), 1)                               # and the game's error is not seen again
 
     def test_walking_into_a_capital_city(self):
         self.lua.execute("""NS.db.quipStyle = 'caption'; NS.db.lang = 'ptBR'; NS.Random = function(n) return 1 end; C_Timer = nil
