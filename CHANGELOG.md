@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+- New: drunk mode. Drink enough at the tavern and your character starts talking: 25 lines in each language, slurred on
+  the screen (*"Thish round'sh on me! ...hic!"*) and said slowly, dragging, in the voice of its race, every minute or so
+  for as long as the drinks last (more often when completely smashed). When it wears off, the hangover gets the last
+  word (*"I'm never drinking again."*).
+- Two new moments in the window, each with its switch and test button: Drunk, and Sober again (29 in all).
+
 ## 1.1.2
 - Speak in the chat for real: where the game does not let an addon use the emote outside dungeons, Korum Wasted now notices it the first time, says so once and keeps the lines in your balloon, so the game's "blocked by an addon" error is not seen again.
 
