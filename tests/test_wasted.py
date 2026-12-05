@@ -285,7 +285,7 @@ class Wasted(unittest.TestCase):
         self.lua.execute("NS.db.quips = true; NS.db.lang = 'enUS'; UnitIsAFK = function() return true end")
         self.lua.execute("Fire('PLAYER_FLAGS_CHANGED', 'player'); Advance(1)")
         self.assertEqual(self.state().text, "Directed by Robert B. Weide.")   # not the first again: no line twice in a row
-        self.assertEqual(len(self.lua.eval("NS.Quips.MOMENTS")), 27)
+        self.assertEqual(len(self.lua.eval("NS.Quips.MOMENTS")), 29)
         for m in self.lua.eval("NS.Quips.MOMENTS").values():                      # every moment has lines and a name, in both
             for lang in ("enUS", "ptBR"):
                 self.assertTrue(self.lua.eval(f"#NS.QUIP_LINES.{lang}.{m.id}") >= 1, m.id)
@@ -481,6 +481,36 @@ class Wasted(unittest.TestCase):
         self.assertTrue(self.state().sign)
         self.lua.execute("Advance(200); NS.Quips:Say('merchant'); Advance(1)")
         self.assertEqual(self.lua.eval("TRIES"), 1)                               # and the game's error is not seen again
+
+    def test_drunk_lines_while_it_lasts(self):
+        self.lua.execute("""NS.db.quipStyle = 'caption'; NS.db.lang = 'ptBR'; NS.Random = function(n) return 4 end
+            NS.Roll = function() return 0.9 end
+            TIMERS = {}; C_Timer = {After = function(s, fn) TIMERS[#TIMERS + 1] = {at = NOW + s, fn = fn} end}
+            local advance = Advance
+            Advance = function(seconds)
+                for _ = 1, math.floor(seconds * 4) do
+                    advance(0.25)
+                    for i = #TIMERS, 1, -1 do
+                        local tm = TIMERS[i]
+                        if tm and NOW >= tm.at then table.remove(TIMERS, i); tm.fn() end
+                    end
+                end
+            end
+            DRUNK_MESSAGE_SELF1 = "Você se sente sóbrio novamente."; DRUNK_MESSAGE_SELF2 = "Você se sente alegrinho. Uhul!"
+            DRUNK_MESSAGE_SELF3 = "Você se sente bêbado. Uau!"; DRUNK_MESSAGE_SELF4 = "Você se sente completamente chumbado."
+            DRUNK_MESSAGE_ITEM_SELF3 = "Você bebe %s e se sente bêbado."
+            Fire('CHAT_MSG_SYSTEM', 'Você se sente alegrinho. Uhul!'); Advance(10)""")
+        self.assertFalse(self.state().sign)                                       # tipsy: nothing yet
+        self.lua.execute("Fire('CHAT_MSG_SYSTEM', 'Você bebe Cerveja Anã (x2) e se sente bêbado.'); Advance(4)")
+        self.assertEqual(self.state().text, "Eu te amo, cara. É shério.")         # drunk: slurred
+        self.lua.execute("Advance(8); NS.Roll = function() return 0.1 end; Advance(55)")
+        self.assertTrue(self.lua.eval("NS.Quips.drunk") == 3)
+        self.assertTrue(self.state().sign and self.state().text.endswith("...hic!"))  # again while it lasts
+        self.lua.execute("Advance(8); Fire('CHAT_MSG_SYSTEM', 'Você se sente sóbrio novamente.'); Advance(3)")
+        self.assertIn(self.state().text, list(self.lua.eval("NS.QUIP_LINES.ptBR.sober").values()))  # a last one, plain
+        self.lua.execute("Advance(8); Advance(200)")
+        self.assertFalse(self.state().sign)                                       # and no more
+        self.assertEqual(self.lua.eval("NS.Quips.Slur('Sossego, Shh...')"), "Shoshego, Shh... ...hic!")
 
     def test_walking_into_a_capital_city(self):
         self.lua.execute("""NS.db.quipStyle = 'caption'; NS.db.lang = 'ptBR'; NS.Random = function(n) return 1 end; C_Timer = nil

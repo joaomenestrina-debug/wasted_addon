@@ -43,7 +43,10 @@ FEEL = {"lowhp": 1.0, "deaths": 0.8, "partydeath": 0.8, "wipe": 0.8, "revive": 1
         "loot": 1.1, "spend": 0.9, "bagsfull": 0.7, "login": 0.9, "dungeon": 1.2, "highzone": 0.7, "hearth": 0.7,
         "mount": 1.1, "afk": 0.6,
         "rest": 0.6, "gather": 0.9, "random": 0.9,
-        "buff": 1.2, "potion": 1.0, "profup": 1.1, "lowmana": 1.0, "bank": 0.9, "vendor": 0.9, "city": 1.1, "inn": 1.1}
+        "buff": 1.2, "potion": 1.0, "profup": 1.1, "lowmana": 1.0, "bank": 0.9, "vendor": 0.9, "city": 1.1, "inn": 1.1,
+        "drunk": 1.3, "sober": 0.6}
+# the drunk lines are played slower (and a touch lower): dragged, but still clear
+SLOW = {"drunk": 0.85}
 MORE, CFG, TEMP = 1.6, 0.15, 0.9
 
 # how a line is said, when the written one would be read wrong or flat
@@ -112,6 +115,10 @@ def main(args):
                     if wav is None:
                         continue
                     audio = trim(wav.squeeze().cpu().numpy().astype(np.float32), model.sr)[: model.sr * 8]
+                    if moment in SLOW:
+                        from pedalboard import time_stretch
+                        audio = time_stretch(audio[None, :], model.sr, stretch_factor=SLOW[moment],
+                                             pitch_shift_in_semitones=-0.7)[0].astype(np.float32)
                     audio = board(audio, model.sr)
                     audio *= 0.9 / (float(np.max(np.abs(audio))) or 1.0)
                     sf.write(path, audio, model.sr, format="OGG", subtype="VORBIS")

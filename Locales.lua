@@ -50,6 +50,7 @@ L.enUS = {
     q_rest = "Sitting down, eating or drinking", q_gather = "Mining, herbs, skinning, fishing",
     q_buff = "Getting a buff from someone", q_potion = "Drinking a potion", q_profup = "A profession goes up", q_lowmana = "Low on mana", q_bank = "Opening the bank", q_vendor = "Talking to a vendor", q_city = "Walking into a capital city", q_inn = "Walking into an inn",
     q_random = "Now and then, out in the world (walking, farming)",
+    q_drunk = "Drunk (a line now and then, slurred, while it lasts)", q_sober = "Sober again",
     -- the window
     subtitle = "Your character knows all the memes",
     tab_general = "General", tab_generalD = "What shows up",
@@ -128,6 +129,7 @@ L.ptBR = {
     q_rest = "Ao sentar, comer ou beber", q_gather = "Ao minerar, colher, esfolar, pescar",
     q_buff = "Ao receber um buff de alguém", q_potion = "Ao tomar uma poção", q_profup = "Ao subir de profissão", q_lowmana = "Mana baixa", q_bank = "Ao abrir o banco", q_vendor = "Ao falar com um vendedor", q_city = "Ao entrar numa capital", q_inn = "Ao entrar numa taverna",
     q_random = "De vez em quando, pelo mundo (andando, farmando)",
+    q_drunk = "Bêbado (uma fala de vez em quando, enrolada, enquanto durar)", q_sober = "Quando passa o porre",
     busted = "Preso", bustedD = "Letreiro azul quando quem mata você é um guarda ou um jogador",
     failed = "Missão fracassada", failedD = "Ao abandonar uma missão, ou quando o jogo diz que ela falhou",
     test_busted = "Preso", test_failed = "Missão fracassada", m_busted = "Preso", m_failed = "Missão fracassada",
@@ -209,6 +211,8 @@ KW.QUIP_LINES.enUS = {
     city = {"Civilization, finally!", "The big city lights.", "Time to show off my gear.", "Look at all these noobs.", "Home sweet home.", "Mailbox, here I come.", "Ah, the smell of the auction house."},
     inn = {"A pint, please!", "Drinks are on me! Just kidding.", "Finally, a warm bed.", "Barkeep, the usual.", "Rested XP, here I come.", "Best place in Azeroth.", "Who's buying the next round?"},
     random = {"Ten boars, and not one of them has a liver.", "Why do bears never drop paws?", "Who keeps all this stuff inside a bear?", "Just one more quest.", "An MMO, and here I am, alone.", "My bags are a museum of gray items.", "The quest giver could have done this himself.", "Respawn timers are my enemy.", "Where is the flight master when you need one?", "Somewhere, a mob is waiting for me.", "Ding soon. I can feel it.", "Anyone up for a group?", "Hogger is still out there. Somewhere.", "Murlocs. Why is it always murlocs?", "I bet Ragnaros never takes a day off.", "One day I will face Onyxia. From far away.", "Gnomes build it, goblins sell it, I farm it.", "Who cleans up the Deadmines, anyway?"},
+    drunk = {"I'm not drunk, you're drunk.", "Who moved the floor?", "This murloc is my best friend now.", "I love you, man. I really mean it.", "One more round, barkeep!", "I can fly. Watch this.", "Why are there two moons? Were there always two moons?", "Hold my beer.", "I'm gonna tell the Lich King what I think of him.", "Where's my horse? Did I come on a horse?", "Nobody respects me in this tavern.", "I'm fine. I'm totally fine. Everything is fine.", "Come at me, raid boss! One on one!", "This round's on me! ...Or not.", "Party at the inn! Everybody's invited!", "I should text my ex.", "Wait, am I Alliance or Horde?", "I'm gonna dance on this table.", "Shh... the guards are listening.", "I know kung fu.", "Leeroy... Jenkins... wait, who's Leeroy?", "Hey, mage! Conjure me another one of these.", "I'm the king of the world!", "I killed ten boars. Or one boar ten times.", "It's not me spinning, it's the world."},
+    sober = {"I'm never drinking again.", "My head... who rang that bell?", "What happened last night? Where are my pants?", "Dwarven hangover hits different."},
 }
 KW.QUIP_LINES.ptBR = {
     lowhp = {"Tá tudo bem.", "Deu ruim.", "Calma, calabreso!", "Dano emocional!", "Ihhh, rapaz...", "Socorro!", "Tô morrendo, mas tô bem."},
@@ -238,6 +242,8 @@ KW.QUIP_LINES.ptBR = {
     city = {"Civilização, finalmente!", "Cidade grande, hein?", "Hora de desfilar com meu equipamento.", "Olha quanto noob.", "Lar, doce lar.", "Correio, aí vou eu.", "Ah, o cheirinho de leilão."},
     inn = {"Uma cerveja, por favor!", "A rodada é por minha conta! Brincadeira.", "Finalmente, uma cama quente.", "O de sempre, taberneiro.", "Descanso garantido.", "Melhor lugar de Azeroth.", "Quem paga a próxima rodada?"},
     random = {"Dez javalis, e nenhum tem fígado.", "Por que urso nunca dropa pata?", "Quem guarda tanta coisa dentro de um urso?", "Só mais uma missão.", "Um MMO, e eu aqui sozinho.", "Minhas bolsas são um museu de item cinza.", "O NPC podia fazer isso sozinho, né?", "O respawn é meu inimigo.", "Cadê o mestre de voo quando a gente precisa?", "Em algum lugar, um bicho está me esperando.", "Tô sentindo, o up tá vindo.", "Alguém aí quer grupo?", "O Hogger ainda está por aí. Em algum lugar.", "Murloc. Por que sempre murloc?", "Aposto que o Ragnaros nunca tira folga.", "Um dia eu encaro a Onyxia. De longe.", "Gnomo inventa, goblin vende, eu farmo.", "Quem será que limpa as Minas Mortas?"},
+    drunk = {"Eu não tô bêbado, você que tá.", "Quem mexeu no chão?", "Esse murloc agora é meu melhor amigo.", "Eu te amo, cara. É sério.", "Desce mais uma, taberneiro!", "Eu consigo voar. Olha só.", "Por que tem duas luas? Sempre teve duas luas?", "Segura minha cerveja.", "Vou falar umas verdades pro Lich Rei.", "Cadê meu cavalo? Eu vim de cavalo?", "Ninguém me respeita nessa taverna.", "Tá tudo bem. Tá tudo ótimo. Tô de boa.", "Bora, chefão! No x1!", "Essa rodada é por minha conta! ...Ou não.", "Hoje tem festa na taverna! Todo mundo convidado!", "Vou mandar mensagem pra minha ex.", "Calma, calabreso... calma eu.", "Pera, eu sou da Aliança ou da Horda?", "Vou subir nessa mesa e dançar.", "Shh... os guardas tão ouvindo.", "O pai tá on. O pai tá muito on.", "Ô, mago! Conjura mais uma dessa aí.", "Eu sou o rei do mundo!", "Amanhã eu paro de beber. E começo a dieta.", "Não sou eu que tô girando, é o mundo."},
+    sober = {"Nunca mais eu bebo.", "Minha cabeça... quem tocou esse sino?", "O que aconteceu ontem? Cadê minha calça?", "Ressaca de anão é outro nível."},
 }
 
 -- the keys of the signs the player may rewrite

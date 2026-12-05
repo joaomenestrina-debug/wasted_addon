@@ -45,6 +45,8 @@ Q.MOMENTS = {
     {id = "city", cooldown = 600},
     {id = "inn", cooldown = 600},
     {id = "random", cooldown = 420},
+    {id = "drunk", cooldown = 25},
+    {id = "sober", cooldown = 60},
 }
 local BY_ID = {}
 for _, m in ipairs(Q.MOMENTS) do BY_ID[m.id] = m end
@@ -165,6 +167,8 @@ function Q:Say(id, arg, force)
         local ok, done = pcall(string.format, line, tostring(arg or "..."))
         line = ok and done or line
     end
+    -- drunk: the text slurred, as the game does with a drunk's chat (the voice says the line as written, slowly)
+    if id == "drunk" then line = Q.Slur(line) end
     last[id] = Now()
     if not force then Q.Tell(id, KW.T("diagSaid")) end
     -- said in the chat for real (when the player wants it), else in a balloon or a caption only the player sees
@@ -449,6 +453,63 @@ end)
 
 KW:On("UI_ERROR_MESSAGE", function(_, _, text)
     if type(text) == "string" and (text == _G.ERR_INV_FULL or text == _G.INVENTORY_FULL) then Q:Say("bagsfull") end
+end)
+
+-- ----------------------------------------------------------------------------
+-- Drunk: the game says it in the chat ("You feel drunk", "...completely smashed", "You feel sober again"). From drunk on,
+-- a line every so often while it lasts (more often when smashed); a last one when it is gone.
+-- ----------------------------------------------------------------------------
+function Q.Slur(line)
+    line = tostring(line):gsub("ss", "s"):gsub("SS", "S")
+    line = line:gsub("([Ss])(h?)", function(s, h)
+        if h == "h" then return s .. h end
+        return s == "S" and "Sh" or "sh"
+    end)
+    if (KW.Roll or math.random)() < 0.5 then line = line .. " ...hic!" end
+    return line
+end
+
+-- the game's own sentences, as patterns ("%s" is the drink's name); level 1 sober, 2 tipsy, 3 drunk, 4 smashed
+local function Pattern(text)
+    text = text:gsub("%%%d?%$?s", "\1"):gsub("%%%d?%$?d", "\2")
+    text = text:gsub("([%%%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"):gsub("\1", ".+"):gsub("\2", "%%d+")
+    return "^%s*" .. text .. "%s*$"
+end
+function Q.DrunkLevel(text)
+    if type(text) ~= "string" then return nil end
+    for level = 1, 4 do
+        for _, key in ipairs({"DRUNK_MESSAGE_SELF" .. level, "DRUNK_MESSAGE_ITEM_SELF" .. level}) do
+            local s = _G[key]
+            if type(s) == "string" and s ~= "" and text:match(Pattern(s)) then return level end
+        end
+    end
+    return nil
+end
+
+Q.drunk = 0
+local drunkTurn = 0
+local function DrunkLine(turn)
+    if turn ~= drunkTurn or Q.drunk < 3 then return end
+    local dead = UnitIsDeadOrGhost and Safe(UnitIsDeadOrGhost, "player")
+    if not dead then Q:Say("drunk") end
+    local r = (KW.Roll or math.random)()
+    KW.After((Q.drunk >= 4 and 30 or 45) + r * 20, function() DrunkLine(turn) end)
+end
+function Q.SetDrunk(level)
+    local before = Q.drunk
+    Q.drunk = level
+    if level >= 3 and before < 3 then
+        drunkTurn = drunkTurn + 1
+        local turn = drunkTurn
+        KW.After(3, function() DrunkLine(turn) end)
+    elseif level < 3 and before >= 3 then
+        drunkTurn = drunkTurn + 1
+        if level == 1 then KW.After(2, function() Q:Say("sober") end) end
+    end
+end
+KW:On("CHAT_MSG_SYSTEM", function(_, text)
+    local level = Q.DrunkLevel(text)
+    if level then Q.SetDrunk(level) end
 end)
 
 -- logging in, walking into a dungeon

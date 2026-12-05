@@ -16,6 +16,7 @@ ones that become Voices/), and tells what is wrong:
     arquivo/chatterbox/venv/Scripts/python ferramentas/conferir_vozes.py            check, write the report
     ... --refazer                                                                   and delete the bad ones, so that
                                                                                     gerar_vozes.py says them again
+    ... --so=drunk,sober                                                            only those moments
     ... --aparar                                                                    first cut what is said after the
                                                                                     line (the model often says a piece of
                                                                                     it again, or babbles): the file is
@@ -86,6 +87,7 @@ def main(args):
     import whisper
     redo = "--refazer" in args
     trim = "--aparar" in args
+    only = {m for a in args if a.startswith("--so=") for m in a[5:].split(",")}
     cut = 0
     lines = gv.quip_lines()
     model = whisper.load_model("medium", device="cuda")
@@ -100,6 +102,8 @@ def main(args):
                         continue
                     name = f"{moment}_{n}.ogg"
                     wanted.add(name)
+                    if only and moment not in only:
+                        continue
                     path = os.path.join(folder, name)
                     said = gv.SAY[lang].get(text, text)
                     problem, heard, like, secs = "", "", 1.0, 0.0
@@ -119,7 +123,7 @@ def main(args):
                                 problem = "curta"
                             elif secs >= CAP - 0.05:
                                 problem = "cortada"
-                            elif secs > 1.8 + 0.11 * len(said):
+                            elif secs > (1.8 + 0.11 * len(said)) / gv.SLOW.get(moment, 1.0):
                                 problem = "longa"
                             elif rms < 0.01:
                                 problem = "muda"
@@ -145,7 +149,7 @@ def main(args):
                     rows.append([lang, body, moment, n, text, heard, f"{like:.2f}", f"{secs:.2f}", problem])
                     if problem:
                         bad.append((path, problem))
-            if os.path.isdir(folder):
+            if os.path.isdir(folder) and not only:
                 for name in os.listdir(folder):
                     if name.endswith(".ogg") and name not in wanted:
                         rows.append([lang, body, name, "", "", "", "", "", "sobra"])
