@@ -57,7 +57,15 @@ SAY = {
              "This is fine.": "This is fine...", "Leeroy Jenkins!": "LEEROY JENKINS!!!", "F.": "Press F."},
     "ptBR": {"+1000 de aura.": "Mais mil de aura!", "-1000 de aura.": "Menos mil de aura.", "GG, próxima.": "Gê gê, próxima.",
              "6 7.": "Seis... sete!", "F.": "Éfe.", "Modo NPC.": "Modo ene pê cê.", "Leeroy Jenkins!": "LÍROI DJÉNKINS!!!",
-             "Kachow!": "Catchau!", "Tá tudo bem.": "Tá tudo bem..."},
+             "Kachow!": "Catchau!", "Tá tudo bem.": "Tá tudo bem...",
+             # open vowels the voice reads closed (verbs read as nouns): said with the accent
+             "Aposto que o Ragnaros nunca tira folga.": "Apósto que o Ragnaros nunca tira folga.",
+             "Amanhã eu paro de beber. E começo a dieta.": "Amanhã eu paro de beber. E comésso a dieta.",
+             "Pera, eu sou da Aliança ou da Horda?": "Péra, eu sou da Aliança ou da Horda?",
+             "Acorda, Pedrinho!": "Acórda, Pedrinho!",
+             "Desce redondo.": "Déssi redondo.",
+             "Desce mais uma, taberneiro!": "Déssi mais uma, taberneiro!",
+             "Trabalhe enquanto eles dormem.": "Trabalhe enquanto eles dórmem."},
 }
 
 
