@@ -51,6 +51,9 @@ L.enUS = {
     q_buff = "Getting a buff from someone", q_potion = "Drinking a potion", q_profup = "A profession goes up", q_lowmana = "Low on mana", q_bank = "Opening the bank", q_vendor = "Talking to a vendor", q_city = "Walking into a capital city", q_inn = "Walking into an inn",
     q_random = "Now and then, out in the world (walking, farming)",
     q_drunk = "Drunk (a line now and then, slurred, while it lasts)", q_sober = "Sober again",
+    q_mycrit = "In a fight: you land a critical hit", q_mymiss = "In a fight: you miss",
+    q_foeblock = "In a fight: the enemy parries, dodges or blocks", q_foemiss = "In a fight: the enemy misses you",
+    q_myblock = "In a fight: you parry, dodge or block", q_foecrit = "In a fight: you take a critical hit",
     -- the window
     subtitle = "Your character knows all the memes",
     tab_general = "General", tab_generalD = "What shows up",
@@ -130,6 +133,9 @@ L.ptBR = {
     q_buff = "Ao receber um buff de alguém", q_potion = "Ao tomar uma poção", q_profup = "Ao subir de profissão", q_lowmana = "Mana baixa", q_bank = "Ao abrir o banco", q_vendor = "Ao falar com um vendedor", q_city = "Ao entrar numa capital", q_inn = "Ao entrar numa taverna",
     q_random = "De vez em quando, pelo mundo (andando, farmando)",
     q_drunk = "Bêbado (uma fala de vez em quando, enrolada, enquanto durar)", q_sober = "Quando passa o porre",
+    q_mycrit = "Em combate: você acerta um crítico", q_mymiss = "Em combate: você erra o golpe",
+    q_foeblock = "Em combate: o inimigo apara, se esquiva ou bloqueia", q_foemiss = "Em combate: o inimigo erra em você",
+    q_myblock = "Em combate: você apara, se esquiva ou bloqueia", q_foecrit = "Em combate: você leva um crítico",
     busted = "Preso", bustedD = "Letreiro azul quando quem mata você é um guarda ou um jogador",
     failed = "Missão fracassada", failedD = "Ao abandonar uma missão, ou quando o jogo diz que ela falhou",
     test_busted = "Preso", test_failed = "Missão fracassada", m_busted = "Preso", m_failed = "Missão fracassada",
@@ -213,6 +219,12 @@ KW.QUIP_LINES.enUS = {
     random = {"Ten boars, and not one of them has a liver.", "Why do bears never drop paws?", "Who keeps all this stuff inside a bear?", "Just one more quest.", "An MMO, and here I am, alone.", "My bags are a museum of gray items.", "The quest giver could have done this himself.", "Respawn timers are my enemy.", "Where is the flight master when you need one?", "Somewhere, a mob is waiting for me.", "Ding soon. I can feel it.", "Anyone up for a group?", "Hogger is still out there. Somewhere.", "Murlocs. Why is it always murlocs?", "I bet Ragnaros never takes a day off.", "One day I will face Onyxia. From far away.", "Gnomes build it, goblins sell it, I farm it.", "Who cleans up the Deadmines, anyway?"},
     drunk = {"I'm not drunk, you're drunk.", "Who moved the floor?", "This murloc is my best friend now.", "I love you, man. I really mean it.", "One more round, barkeep!", "I can fly. Watch this.", "Why are there two moons? Were there always two moons?", "Hold my beer.", "I'm gonna tell the Lich King what I think of him.", "Where's my horse? Did I come on a horse?", "Nobody respects me in this tavern.", "I'm fine. I'm totally fine. Everything is fine.", "Come at me, raid boss! One on one!", "This round's on me! ...Or not.", "Party at the inn! Everybody's invited!", "I should text my ex.", "Wait, am I Alliance or Horde?", "I'm gonna dance on this table.", "Shh... the guards are listening.", "I know kung fu.", "Leeroy... Jenkins... wait, who's Leeroy?", "Hey, mage! Conjure me another one of these.", "I'm the king of the world!", "I killed ten boars. Or one boar ten times.", "It's not me spinning, it's the world."},
     sober = {"I'm never drinking again.", "My head... who rang that bell?", "What happened last night? Where are my pants?", "Dwarven hangover hits different."},
+    mycrit = {"CRIT!", "Emotional damage!", "Sit down, here comes the damage.", "That was personal.", "Get rekt.", "Built different.", "Absolutely demolished."},
+    mymiss = {"Missed. Obviously.", "That was on purpose.", "I was aiming at the wind.", "It was lag, I swear!", "My hand slipped.", "Nobody saw that.", "Air ball."},
+    foeblock = {"Did this thing take fencing lessons?", "Oh, come on.", "Stop dodging, coward!", "He's hacking.", "Respect my swing!", "Even the boar has reflexes.", "What kind of defense is that?"},
+    foemiss = {"Didn't even touch me.", "Missed me!", "Where are you even aiming?", "Not today, champ.", "Hit me properly.", "Glasses, buddy. Glasses.", "So close. Not really."},
+    myblock = {"Matrix.", "Cat reflexes.", "Dodged it.", "Thought it'd be easy?", "Too ninja for you.", "Not on my watch.", "Can't touch this."},
+    foecrit = {"That hurt my soul.", "Ow, ow, ow!", "Are you crazy?!", "Right in the liver.", "Was that necessary?", "Somebody call a healer!", "I'm seeing stars."},
 }
 KW.QUIP_LINES.ptBR = {
     lowhp = {"Tá tudo bem.", "Deu ruim.", "Calma, calabreso!", "Dano emocional!", "Ihhh, rapaz...", "Socorro!", "Tô morrendo, mas tô bem."},
@@ -244,6 +256,12 @@ KW.QUIP_LINES.ptBR = {
     random = {"Dez javalis, e nenhum tem fígado.", "Por que urso nunca dropa pata?", "Quem guarda tanta coisa dentro de um urso?", "Só mais uma missão.", "Um MMO, e eu aqui sozinho.", "Minhas bolsas são um museu de item cinza.", "O NPC podia fazer isso sozinho, né?", "O respawn é meu inimigo.", "Cadê o mestre de voo quando a gente precisa?", "Em algum lugar, um bicho está me esperando.", "Tô sentindo, o up tá vindo.", "Alguém aí quer grupo?", "O Hogger ainda está por aí. Em algum lugar.", "Murloc. Por que sempre murloc?", "Aposto que o Ragnaros nunca tira folga.", "Um dia eu encaro a Onyxia. De longe.", "Gnomo inventa, goblin vende, eu farmo.", "Quem será que limpa as Minas Mortas?"},
     drunk = {"Eu não tô bêbado, você que tá.", "Quem mexeu no chão?", "Esse murloc agora é meu melhor amigo.", "Eu te amo, cara. É sério.", "Desce mais uma, taberneiro!", "Eu consigo voar. Olha só.", "Por que tem duas luas? Sempre teve duas luas?", "Segura minha cerveja.", "Vou falar umas verdades pro Lich Rei.", "Cadê meu cavalo? Eu vim de cavalo?", "Ninguém me respeita nessa taverna.", "Tá tudo bem. Tá tudo ótimo. Tô de boa.", "Bora, chefão! No x1!", "Essa rodada é por minha conta! ...Ou não.", "Hoje tem festa na taverna! Todo mundo convidado!", "Vou mandar mensagem pra minha ex.", "Calma, calabreso... calma eu.", "Pera, eu sou da Aliança ou da Horda?", "Vou subir nessa mesa e dançar.", "Shh... os guardas tão ouvindo.", "O pai tá on. O pai tá muito on.", "Ô, mago! Conjura mais uma dessa aí.", "Eu sou o rei do mundo!", "Amanhã eu paro de beber. E começo a dieta.", "Não sou eu que tô girando, é o mundo."},
     sober = {"Nunca mais eu bebo.", "Minha cabeça... quem tocou esse sino?", "O que aconteceu ontem? Cadê minha calça?", "Ressaca de anão é outro nível."},
+    mycrit = {"CRITOU!", "Dano emocional!", "Senta que lá vem dano.", "Isso foi pessoal.", "Tá pago.", "Aqui é físico!", "Que pancada, meu Deus."},
+    mymiss = {"Errou feio, errou rude.", "Foi de propósito.", "Eu tava mirando no vento.", "O lag, foi o lag!", "Minha mão escorregou.", "Ninguém viu isso.", "Errar é humano. Errar três vezes sou eu."},
+    foeblock = {"Esse bicho fez aula de esgrima?", "Ah, para né.", "Desvia não, covarde!", "Ele tá de hack.", "Respeita meu golpe!", "Até o javali tem reflexo.", "Que defesa é essa?"},
+    foemiss = {"Nem encostou.", "Errou!", "Tá mirando onde?", "Hoje não, campeão.", "Bate direito, rapaz.", "Óculos, amigão. Óculos.", "Quase, hein."},
+    myblock = {"Matrix.", "Reflexo de gato.", "Desviei, otário.", "Achou que ia ser fácil?", "Ninja demais.", "Aqui não, violão.", "Tô liso."},
+    foecrit = {"Isso doeu na alma.", "Ai, ai, ai!", "Tá maluco?!", "Essa foi no fígado.", "Precisava disso?", "Chama o curandeiro!", "Tô vendo estrelas."},
 }
 
 -- the keys of the signs the player may rewrite

@@ -47,12 +47,21 @@ Q.MOMENTS = {
     {id = "random", cooldown = 420},
     {id = "drunk", cooldown = 25},
     {id = "sober", cooldown = 60},
+    -- in a fight: a chance at each blow, and never two combat lines within Q.COMBAT_GAP seconds
+    {id = "mycrit", cooldown = 90, chance = 0.25, combat = true},
+    {id = "mymiss", cooldown = 90, chance = 0.25, combat = true},
+    {id = "foeblock", cooldown = 90, chance = 0.25, combat = true},
+    {id = "foemiss", cooldown = 90, chance = 0.25, combat = true},
+    {id = "myblock", cooldown = 90, chance = 0.25, combat = true},
+    {id = "foecrit", cooldown = 90, chance = 0.25, combat = true},
 }
 local BY_ID = {}
 for _, m in ipairs(Q.MOMENTS) do BY_ID[m.id] = m end
 
 local function Now() return GetTime and GetTime() or 0 end
 local last = {}
+Q.COMBAT_GAP = 30
+local combatLast
 
 function Q:Enabled(id)
     local db = KW.db
@@ -155,6 +164,9 @@ function Q:Say(id, arg, force)
         if last[id] and Now() - last[id] < m.cooldown then
             return Q.Tell(id, KW.T("diagWait"):format(math.ceil(m.cooldown - (Now() - last[id]))))
         end
+        if m.combat and combatLast and Now() - combatLast < Q.COMBAT_GAP then
+            return Q.Tell(id, KW.T("diagWait"):format(math.ceil(Q.COMBAT_GAP - (Now() - combatLast))))
+        end
         if m.chance and (KW.Roll or math.random)() > m.chance then return Q.Tell(id, KW.T("diagChance")) end
         if KW.Screen:Busy() or KW.Screen.moving then return Q.Tell(id, KW.T("diagBusy")) end
     end
@@ -170,6 +182,7 @@ function Q:Say(id, arg, force)
     -- drunk: the text slurred, as the game does with a drunk's chat (the voice says the line as written, slowly)
     if id == "drunk" then line = Q.Slur(line) end
     last[id] = Now()
+    if m.combat and not force then combatLast = Now() end
     if not force then Q.Tell(id, KW.T("diagSaid")) end
     -- said in the chat for real (when the player wants it), else in a balloon or a caption only the player sees
     if not force and Q.Chat(id, line) then
@@ -510,6 +523,33 @@ end
 KW:On("CHAT_MSG_SYSTEM", function(_, text)
     local level = Q.DrunkLevel(text)
     if level then Q.SetDrunk(level) end
+end)
+
+-- ----------------------------------------------------------------------------
+-- In a fight. The combat log is closed to addons on this client, but the game still tells how each blow on a unit
+-- went (UNIT_COMBAT: hit, critical, miss, parry, dodge, block); only the amount is a secret. On the target it does not
+-- say who struck: alone it is always the player, in a group a friend's crit counts too.
+-- ----------------------------------------------------------------------------
+local DEFENDED = {PARRY = true, DODGE = true, BLOCK = true}
+function Q.CombatMoment(unit, action, flag)
+    if type(action) ~= "string" then return nil end
+    local crit = flag == "CRITICAL"
+    if unit == "target" then
+        if not (UnitCanAttack and Safe(UnitCanAttack, "player", "target")) then return nil end
+        if action == "WOUND" and crit then return "mycrit" end
+        if action == "MISS" then return "mymiss" end
+        if DEFENDED[action] then return "foeblock" end
+    elseif unit == "player" then
+        if action == "MISS" then return "foemiss" end
+        if DEFENDED[action] then return "myblock" end
+        if action == "WOUND" and crit then return "foecrit" end
+    end
+    return nil
+end
+KW:On("UNIT_COMBAT", function(_, unit, action, flag)
+    if unit ~= "target" and unit ~= "player" then return end
+    local ok, id = pcall(Q.CombatMoment, unit, action, flag)
+    if ok and id then Q:Say(id) end
 end)
 
 -- logging in, walking into a dungeon

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0
+- New: combat lines. Your character now reacts to the blows of a fight, out loud in the voice of its race: when it
+  lands a critical hit (*"Emotional damage!"*), misses (*"It was lag, I swear!"*), when the enemy parries, dodges or
+  blocks (*"Did this thing take fencing lessons?"*), misses it (*"Glasses, buddy. Glasses."*), when it parries, dodges
+  or blocks (*"Matrix."*) and when it takes a critical hit (*"Somebody call a healer!"*). Seven lines each, in each language.
+- A chance at each blow and at least 30 seconds between two combat lines, so a fight is not a monologue.
+- Six new moments in the window, each with its switch and test button (35 in all).
+- Portuguese voices: a few words the voice said with the wrong vowel ("Aposto", "Desce", "Pera") are said right.
+
 ## 1.2.0
 - New: drunk mode. Drink enough at the tavern and your character starts talking: 25 lines in each language, slurred on
   the screen (*"Thish round'sh on me! ...hic!"*) and said slowly, dragging, in the voice of its race, every minute or so

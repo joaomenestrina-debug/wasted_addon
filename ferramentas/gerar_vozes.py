@@ -44,7 +44,8 @@ FEEL = {"lowhp": 1.0, "deaths": 0.8, "partydeath": 0.8, "wipe": 0.8, "revive": 1
         "mount": 1.1, "afk": 0.6,
         "rest": 0.6, "gather": 0.9, "random": 0.9,
         "buff": 1.2, "potion": 1.0, "profup": 1.1, "lowmana": 1.0, "bank": 0.9, "vendor": 0.9, "city": 1.1, "inn": 1.1,
-        "drunk": 1.3, "sober": 0.6}
+        "drunk": 1.3, "sober": 0.6,
+        "mycrit": 1.4, "mymiss": 1.0, "foeblock": 1.2, "foemiss": 1.1, "myblock": 1.1, "foecrit": 1.4}
 # the drunk lines are played slower (and a touch lower): dragged, but still clear
 SLOW = {"drunk": 0.85}
 MORE, CFG, TEMP = 1.6, 0.15, 0.9
@@ -54,7 +55,8 @@ SAY = {
     "enUS": {"+1000 aura.": "Plus one thousand aura!", "-1000 aura.": "Minus one thousand aura.",
              "Brb, touching grass.": "Be right back, touching grass.", "GG, go next.": "G G, go next.",
              "6 7.": "Six... seven!", "Ight, imma head out.": "Aight, I'mma head out.", "NPC mode on.": "N P C mode on.",
-             "This is fine.": "This is fine...", "Leeroy Jenkins!": "LEEROY JENKINS!!!", "F.": "Press F."},
+             "This is fine.": "This is fine...", "Leeroy Jenkins!": "LEEROY JENKINS!!!", "F.": "Press F.",
+             "Get rekt.": "Get wrecked!", "Air ball.": "Air... ball."},
     "ptBR": {"+1000 de aura.": "Mais mil de aura!", "-1000 de aura.": "Menos mil de aura.", "GG, próxima.": "Gê gê, próxima.",
              "6 7.": "Seis... sete!", "F.": "Éfe.", "Modo NPC.": "Modo ene pê cê.", "Leeroy Jenkins!": "LÍROI DJÉNKINS!!!",
              "Kachow!": "Catchau!", "Tá tudo bem.": "Tá tudo bem...",
@@ -65,7 +67,10 @@ SAY = {
              "Acorda, Pedrinho!": "Acórda, Pedrinho!",
              "Desce redondo.": "Déssi redondo.",
              "Desce mais uma, taberneiro!": "Déssi mais uma, taberneiro!",
-             "Trabalhe enquanto eles dormem.": "Trabalhe enquanto eles dórmem."},
+             "Trabalhe enquanto eles dormem.": "Trabalhe enquanto eles dórmem.",
+             "Ah, para né.": "Ah, pára, né.",
+             "Ele tá de hack.": "Ele tá de réqui.", "O lag, foi o lag!": "O légui, foi o légui!",
+             "Matrix.": "Méitrix.", "CRITOU!": "Critôu!"},
 }
 
 

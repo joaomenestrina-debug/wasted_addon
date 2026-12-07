@@ -285,7 +285,7 @@ class Wasted(unittest.TestCase):
         self.lua.execute("NS.db.quips = true; NS.db.lang = 'enUS'; UnitIsAFK = function() return true end")
         self.lua.execute("Fire('PLAYER_FLAGS_CHANGED', 'player'); Advance(1)")
         self.assertEqual(self.state().text, "Directed by Robert B. Weide.")   # not the first again: no line twice in a row
-        self.assertEqual(len(self.lua.eval("NS.Quips.MOMENTS")), 29)
+        self.assertEqual(len(self.lua.eval("NS.Quips.MOMENTS")), 35)
         for m in self.lua.eval("NS.Quips.MOMENTS").values():                      # every moment has lines and a name, in both
             for lang in ("enUS", "ptBR"):
                 self.assertTrue(self.lua.eval(f"#NS.QUIP_LINES.{lang}.{m.id}") >= 1, m.id)
@@ -511,6 +511,26 @@ class Wasted(unittest.TestCase):
         self.lua.execute("Advance(8); Advance(200)")
         self.assertFalse(self.state().sign)                                       # and no more
         self.assertEqual(self.lua.eval("NS.Quips.Slur('Sossego, Shh...')"), "Shoshego, Shh... ...hic!")
+
+    def test_combat_lines(self):
+        self.lua.execute("""NS.db.quipStyle = 'caption'; NS.db.lang = 'ptBR'; NS.Random = function(n) return 1 end; C_Timer = nil
+            NS.Roll = function() return 0.9 end; HOSTILE = true; UnitCanAttack = function() return HOSTILE end
+            Fire('UNIT_COMBAT', 'target', 'WOUND', 'CRITICAL', 10, 1); Advance(1)""")
+        self.assertFalse(self.state().sign)                                       # the chance said no
+        self.lua.execute("NS.Roll = function() return 0.1 end; Fire('UNIT_COMBAT', 'target', 'WOUND', '', 10, 1); Advance(1)")
+        self.assertFalse(self.state().sign)                                       # a plain hit: nothing
+        self.lua.execute("Fire('UNIT_COMBAT', 'target', 'WOUND', 'CRITICAL', 10, 1); Advance(1)")
+        self.assertIn(self.state().text, list(self.lua.eval("NS.QUIP_LINES.ptBR.mycrit").values()))
+        self.lua.execute("Advance(8); Fire('UNIT_COMBAT', 'player', 'MISS', '', 0, 1); Advance(1)")
+        self.assertFalse(self.state().sign)                                       # 30 s between combat lines
+        self.lua.execute("Advance(25); Fire('UNIT_COMBAT', 'player', 'MISS', '', 0, 1); Advance(1)")
+        self.assertIn(self.state().text, list(self.lua.eval("NS.QUIP_LINES.ptBR.foemiss").values()))
+        self.lua.execute("Advance(40); HOSTILE = false; Fire('UNIT_COMBAT', 'target', 'PARRY', '', 0, 1); Advance(1)")
+        self.assertFalse(self.state().sign)                                       # a friend as target: nothing
+        self.lua.execute("HOSTILE = true; Fire('UNIT_COMBAT', 'target', 'DODGE', '', 0, 1); Advance(1)")
+        self.assertIn(self.state().text, list(self.lua.eval("NS.QUIP_LINES.ptBR.foeblock").values()))
+        self.lua.execute("Advance(40); Fire('UNIT_COMBAT', 'nameplate3', 'MISS', '', 0, 1); Advance(1)")
+        self.assertFalse(self.state().sign)                                       # other units: nothing
 
     def test_walking_into_a_capital_city(self):
         self.lua.execute("""NS.db.quipStyle = 'caption'; NS.db.lang = 'ptBR'; NS.Random = function(n) return 1 end; C_Timer = nil

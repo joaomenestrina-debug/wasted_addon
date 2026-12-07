@@ -11,11 +11,13 @@ answers the game with the memes everybody knows.
 - **Mission passed** - hand in a quest and get the golden **MISSION PASSED!** with **RESPECT +** under it.
 - **Mission failed** - abandon a quest, or fail one, and the red **MISSION FAILED!** shows with the quest's name.
 - **Level up** - **RESPECT +** and your new level.
-- **Quips** - your character says well-known lines at 29 moments, in a speech balloon over its head: low health
+- **Quips** - your character says well-known lines at 35 moments, in a speech balloon over its head: low health
   (*"This is fine."*), three deaths in a row, a rare item (*"Stonks."*), a dungeon, the hearthstone, going AFK and more.
   Only you see them, unless you turn on speaking in the chat for real.
 - **Drunk mode** - drink enough at the tavern and your character talks, slurring, every minute or so while it lasts
   (*"I'm not drunk, you're drunk."*); the hangover gets the last word when it wears off.
+- **Combat lines** - a critical hit, a miss, a parry or a dodge, yours or the enemy's, now and then gets a line
+  (*"Emotional damage!"*, *"Glasses, buddy. Glasses."*), never more than one every 30 seconds.
 - **Voices (beta)** - the lines are said out loud, in a voice of your character's race and sex, in English and
   Brazilian Portuguese.
 
