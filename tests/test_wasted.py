@@ -520,15 +520,16 @@ class Wasted(unittest.TestCase):
         self.lua.execute("NS.Roll = function() return 0.1 end; Fire('UNIT_COMBAT', 'target', 'WOUND', '', 10, 1); Advance(1)")
         self.assertFalse(self.state().sign)                                       # a plain hit: nothing
         self.lua.execute("Fire('UNIT_COMBAT', 'target', 'WOUND', 'CRITICAL', 10, 1); Advance(1)")
-        self.assertIn(self.state().text, list(self.lua.eval("NS.QUIP_LINES.ptBR.mycrit").values()))
+        self.assertTrue(self.state().text.startswith('Crítico! "'))
+        self.assertIn(self.state().text[10:-1], list(self.lua.eval("NS.QUIP_LINES.ptBR.mycrit").values()))
         self.lua.execute("Advance(8); Fire('UNIT_COMBAT', 'player', 'MISS', '', 0, 1); Advance(1)")
         self.assertFalse(self.state().sign)                                       # 30 s between combat lines
         self.lua.execute("Advance(25); Fire('UNIT_COMBAT', 'player', 'MISS', '', 0, 1); Advance(1)")
-        self.assertIn(self.state().text, list(self.lua.eval("NS.QUIP_LINES.ptBR.foemiss").values()))
+        self.assertTrue(self.state().text.startswith('Errou em você... "'))
         self.lua.execute("Advance(40); HOSTILE = false; Fire('UNIT_COMBAT', 'target', 'PARRY', '', 0, 1); Advance(1)")
         self.assertFalse(self.state().sign)                                       # a friend as target: nothing
         self.lua.execute("HOSTILE = true; Fire('UNIT_COMBAT', 'target', 'DODGE', '', 0, 1); Advance(1)")
-        self.assertIn(self.state().text, list(self.lua.eval("NS.QUIP_LINES.ptBR.foeblock").values()))
+        self.assertTrue(self.state().text.startswith('Esquivou... "'))
         self.lua.execute("Advance(40); Fire('UNIT_COMBAT', 'nameplate3', 'MISS', '', 0, 1); Advance(1)")
         self.assertFalse(self.state().sign)                                       # other units: nothing
 

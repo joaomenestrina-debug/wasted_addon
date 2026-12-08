@@ -156,7 +156,8 @@ function Q.TellMissing()
 end
 
 -- Says a line of the moment, when it may. force: the test button (no cooldown, no chance). arg: what "%s" becomes.
-function Q:Say(id, arg, force)
+-- how: for a combat line, what happened (PARRY, DODGE, BLOCK), shown before it.
+function Q:Say(id, arg, force, how)
     local m = BY_ID[id]
     if not m or not KW.db then return false end
     if not force then
@@ -181,6 +182,8 @@ function Q:Say(id, arg, force)
     end
     -- drunk: the text slurred, as the game does with a drunk's chat (the voice says the line as written, slowly)
     if id == "drunk" then line = Q.Slur(line) end
+    -- a combat line says first what happened, or it would come out of nowhere: Missed... "My hand slipped."
+    if m.combat then line = Q.Cue(id, how) .. ' "' .. line .. '"' end
     last[id] = Now()
     if m.combat and not force then combatLast = Now() end
     if not force then Q.Tell(id, KW.T("diagSaid")) end
@@ -531,6 +534,10 @@ end)
 -- say who struck: alone it is always the player, in a group a friend's crit counts too.
 -- ----------------------------------------------------------------------------
 local DEFENDED = {PARRY = true, DODGE = true, BLOCK = true}
+function Q.Cue(id, how)
+    if id == "foeblock" or id == "myblock" then return KW.T("cue_" .. id .. "_" .. (DEFENDED[how] and how or "PARRY")) end
+    return KW.T("cue_" .. id)
+end
 function Q.CombatMoment(unit, action, flag)
     if type(action) ~= "string" then return nil end
     local crit = flag == "CRITICAL"
@@ -549,7 +556,7 @@ end
 KW:On("UNIT_COMBAT", function(_, unit, action, flag)
     if unit ~= "target" and unit ~= "player" then return end
     local ok, id = pcall(Q.CombatMoment, unit, action, flag)
-    if ok and id then Q:Say(id) end
+    if ok and id then Q:Say(id, nil, false, action) end
 end)
 
 -- logging in, walking into a dungeon

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+- Combat lines now say first what happened, so the line never comes out of nowhere:
+  *Missed... "My hand slipped."*, *Dodged... "Stop dodging, coward!"*, *Critical hit taken! "Ow, ow, ow!"*.
+
 ## 1.3.0
 - New: combat lines. Your character now reacts to the blows of a fight, out loud in the voice of its race: when it
   lands a critical hit (*"Emotional damage!"*), misses (*"It was lag, I swear!"*), when the enemy parries, dodges or
