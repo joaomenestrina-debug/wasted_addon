@@ -182,8 +182,8 @@ function Q:Say(id, arg, force, how)
     end
     -- drunk: the text slurred, as the game does with a drunk's chat (the voice says the line as written, slowly)
     if id == "drunk" then line = Q.Slur(line) end
-    -- a combat line says first what happened, or it would come out of nowhere: Missed... "My hand slipped."
-    if m.combat then line = Q.Cue(id, how) .. ' "' .. line .. '"' end
+    -- a combat line says first what happened, or it would come out of nowhere: [Missed] - My hand slipped.
+    if m.combat then line = "[" .. Q.Cue(id, how) .. "] - " .. line end
     last[id] = Now()
     if m.combat and not force then combatLast = Now() end
     if not force then Q.Tell(id, KW.T("diagSaid")) end

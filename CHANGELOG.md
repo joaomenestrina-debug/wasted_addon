@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.2
+- Combat lines show what happened in brackets: *[Critical hit taken] - Somebody call a healer!*
+
 ## 1.3.1
 - Combat lines now say first what happened, so the line never comes out of nowhere:
   *Missed... "My hand slipped."*, *Dodged... "Stop dodging, coward!"*, *Critical hit taken! "Ow, ow, ow!"*.
